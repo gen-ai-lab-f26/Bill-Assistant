@@ -4,7 +4,7 @@
 
 ## 1. Who is it for?
 
-- **The person:** [initials], an NYU friend who often puts their card down for group dinners and handles reimbursements afterward.
+- **The person: Mateo A., an NYU friend who often puts their card down for group dinners and handles reimbursements afterward.
 - **How you'll reach them to test:** We'll text them directly and ask them to bring a receipt from a recent dinner they paid for. We'll watch them try the prototype without coaching before December 8.
 
 ## 2. Their workflow today, and with your product
