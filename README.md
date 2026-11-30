@@ -1,8 +1,8 @@
-# [Product name]
+# Plata
 
-> **One line:** [Who is it for, and what job does it do for them?]
+> **One line:** For anyone who covers the group dinner and has to collect money afterward: snap the receipt, say who had what, and the app works out exactly what each person owes (shared items, discounts, tax and tip included) and sends them the request.
 
-- **Team:** [Names]
+- **Team:** Jamie Stuart & William Geiger
 - **Product Page:** `https://gen-ai-lab-f26.github.io/[your-repo]/`
 - **Live app or demo:** [Link, if you have one]
 
