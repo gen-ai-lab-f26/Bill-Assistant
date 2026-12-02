@@ -62,4 +62,13 @@ Pull before you start (`git pull`), commit when something works, and push when y
 
 ## Running it
 
-[Ask your agent to write the exact install and run commands here and in `AGENTS.md`.]
+Use Python 3.12 or later. The local server uses the Python standard library.
+
+1. From the repo root, run `cp .env.example .env` if you do not already have a `.env` file.
+2. In `.env`, set `OPENROUTER_API_KEY` to your [OpenRouter API key](https://openrouter.ai/keys). The default model is `openai/gpt-4.1-mini`. If you set `OPENROUTER_MODEL`, choose a model that accepts images and supports structured outputs. Restart the server after changing either setting.
+3. Stop the previous static server if it is running on port 8000, then run `python3 server.py` from the repo root.
+4. Open [Plata in Chrome](http://127.0.0.1:8000/). In **New Bill**, choose **Upload receipt** and select a JPEG, PNG, or WebP photo up to 8 MB. **Enter manually** and **Load sample bill** are available without an API key.
+
+**Upload receipt** sends the selected photo to OpenRouter for extraction. Compare the editable fields with the photo before assigning items. A missing tip is left blank for you to confirm. Approval saves the bill data in the current browser. The local server keeps the key in `.env` and handles the photo in memory.
+
+If port 8000 is occupied, run `python3 server.py --port 8001` and open [Plata on port 8001](http://127.0.0.1:8001/). Each port has its own browser storage.

@@ -1,0 +1,1088 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#38222e">
+  <title>Plata | Dinner split</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, sans-serif;
+      color: #30242c;
+      background: #f8f5f1;
+      --muted: #6b5b64;
+      --line: #e9e0e4;
+      --accent: #732b4b;
+      --pale: #faf0f4;
+      --green: #245c43;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    [hidden] { display: none !important; }
+    h1, h2, p, dl, dd { margin: 0; }
+    button, textarea { font: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid #9d476e; outline-offset: 3px; }
+    .wrap { width: min(64rem, calc(100% - 2rem)); margin-inline: auto; }
+
+    header {
+      background: #38222e;
+      color: #fff8f5;
+      padding-block: 1rem 2.25rem;
+    }
+
+    .brand { font: 1.7rem Georgia, serif; letter-spacing: -.045em; }
+    h1 { margin-top: 1rem; font: 400 clamp(2.5rem, 7vw, 3.9rem)/1.05 Georgia, serif; }
+    header p { margin-top: .55rem; color: #e8cfd9; }
+
+    main { padding-block: 1.25rem 3rem; }
+    .review-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    .tabs, .editor-actions { display: flex; flex-wrap: wrap; gap: .55rem; }
+    .tabs { margin-bottom: 1rem; }
+    .tabs [aria-selected="false"], .secondary { background: white; color: var(--accent); }
+    .tabs [aria-selected="false"]:hover, .secondary:hover:not(:disabled) { background: var(--pale); }
+    .editor { max-width: 46rem; }
+    .editor-actions { margin-top: .85rem; }
+    .form-section { margin-top: 1.35rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+    .form-section > legend { padding-right: .55rem; }
+    .field { display: grid; gap: .3rem; min-width: 0; }
+    .field > label { font-size: .9rem; font-weight: 600; }
+    .field input, .field select {
+      width: 100%;
+      min-height: 44px;
+      padding: .45rem .55rem;
+      border: 1px solid #d8c9d0;
+      border-radius: .55rem;
+      background: white;
+      color: inherit;
+      font: inherit;
+    }
+    .editor-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      gap: .55rem;
+      margin-bottom: .65rem;
+    }
+    .price-fields { grid-template-columns: minmax(0, 1fr) minmax(6rem, .45fr); }
+    .receipt-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .65rem; }
+    .editor-item { margin: 0 0 .8rem; padding: .8rem; border: 1px solid var(--line); border-radius: .7rem; }
+    .editor-item legend { padding-inline: .3rem; }
+    .editor-item button { margin-top: .65rem; }
+    .editor-item .hint { margin-top: .5rem; }
+    .entry-message { margin-top: .75rem; }
+    .entry-message[data-error] { color: var(--accent); font-weight: 650; }
+    .receipt-photo { margin-top: .85rem; }
+    .receipt-photo summary { color: var(--accent); cursor: pointer; }
+    .receipt-photo img { display: block; width: auto; max-width: 100%; max-height: 28rem; margin-top: .5rem; }
+    .receipt-checks { margin-top: .85rem; padding: .65rem .75rem; border-radius: .55rem; background: var(--pale); color: var(--accent); }
+    .field input[aria-invalid="true"] { border-color: var(--accent); background: var(--pale); }
+    .receipt-item-check { color: var(--accent); }
+    .edit-bill { margin-top: .65rem; }
+
+    .card {
+      min-width: 0;
+      padding: 1.4rem;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+    }
+
+    h2 { font-size: 1.25rem; }
+    .hint { color: var(--muted); font-size: .9rem; line-height: 1.45; }
+    h2 + .hint { margin-top: .3rem; }
+    .money { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .receipt { margin-top: 1rem; }
+    .receipt div {
+      display: flex;
+      justify-content: space-between;
+      gap: .75rem;
+      padding-block: .55rem;
+    }
+    .receipt dt { white-space: normal; }
+    .receipt .receipt-total {
+      border-top: 1px dashed #d6c8cf;
+      margin-top: .35rem;
+      padding-top: .85rem;
+      font-weight: 700;
+    }
+
+    fieldset { margin: 1rem 0 0; padding: 0; border: 0; min-width: 0; }
+    legend { padding: 0; font-weight: 650; }
+    .choices { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
+    .choice {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: .3rem;
+      min-height: 44px;
+      max-width: 100%;
+      padding-inline: .55rem;
+      border: 1px solid var(--line);
+      border-radius: .6rem;
+      cursor: pointer;
+    }
+    .choice:has(:checked) { background: var(--pale); border-color: #c086a0; color: var(--accent); }
+    .choice input { flex: 0 0 1rem; height: 1rem; margin: 0; accent-color: var(--accent); }
+    .choice span, .receipt dt, tbody th, .payment h3, h1 { overflow-wrap: anywhere; }
+
+    table { width: 100%; margin-top: 1rem; border-collapse: collapse; }
+    th, td { padding: .68rem .25rem; border-bottom: 1px solid var(--line); text-align: right; }
+    th:first-child { padding-left: 0; text-align: left; }
+    th:last-child, td:last-child { padding-right: 0; }
+    thead { color: var(--muted); font-size: .875rem; }
+    tbody th { font-weight: 650; }
+    .payer { font-size: .8rem; font-weight: 500; color: var(--muted); }
+    tfoot th, tfoot td { border-bottom: 0; font-weight: 700; }
+
+    .split-status {
+      margin: .55rem 0 1rem;
+      padding: .65rem .75rem;
+      border-radius: .55rem;
+      background: #edf5ef;
+      color: var(--green);
+      font-size: .9rem;
+      font-weight: 600;
+    }
+    .split-status[data-error] { background: var(--pale); color: var(--accent); }
+    .review { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; }
+    button {
+      min-height: 44px;
+      padding: .55rem .9rem;
+      border: 1px solid var(--accent);
+      border-radius: .55rem;
+      background: var(--accent);
+      color: white;
+      font-weight: 650;
+    }
+    button:hover:not(:disabled) { background: #522037; }
+    button:disabled { background: #f0e9ed; border-color: var(--line); color: #68575f; cursor: default; }
+
+    .drafts, .payments { grid-column: 2; }
+    .payment-total {
+      display: flex;
+      justify-content: space-between;
+      gap: .75rem;
+      margin-top: .65rem;
+      border-bottom: 1px solid var(--line);
+      padding-block: .75rem;
+      font-weight: 700;
+    }
+    .payment-total span { overflow-wrap: anywhere; }
+    .payment { padding-top: .85rem; }
+    .payment + .payment { border-top: 1px solid var(--line); margin-top: .85rem; }
+    .payment-summary { display: flex; justify-content: space-between; gap: .65rem; align-items: baseline; }
+    .payment h3 { margin: 0; font-size: 1rem; }
+    .payment-state { color: var(--accent); font-weight: 650; }
+    .payment-state[data-paid] { color: var(--green); }
+    .payment-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .65rem; }
+    .payment-actions button, .follow-up button { background: white; color: var(--accent); }
+    .payment-actions button:hover, .follow-up button:hover { background: var(--pale); }
+    .follow-up { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .65rem; }
+    .follow-up input {
+      max-width: 100%;
+      min-height: 44px;
+      padding: .45rem;
+      border: 1px solid #d8c9d0;
+      border-radius: .55rem;
+      background: white;
+      color: inherit;
+      font: inherit;
+    }
+    .reminder-due { color: var(--accent); font-weight: 650; }
+    .follow-up-message { margin-top: .5rem; }
+    #storage-status:not(:empty) { margin-top: .55rem; }
+    .draft + .draft { margin-top: 1.25rem; }
+    .draft:first-child { margin-top: 1rem; }
+    .draft label { display: block; font-weight: 650; margin-bottom: .4rem; }
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 5rem;
+      padding: .65rem;
+      resize: vertical;
+      border: 1px solid #d8c9d0;
+      border-radius: .55rem;
+      color: inherit;
+      background: #fcf9fb;
+      line-height: 1.4;
+    }
+    .copy-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-top: .45rem; }
+    .copy-row button { background: white; color: var(--accent); }
+    .copy-row button:hover { background: var(--pale); }
+
+    @media (max-width: 48rem) {
+      main { padding-top: 1rem; }
+      .review-grid { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+      .drafts, .payments { grid-column: auto; }
+    }
+
+    @media (max-width: 27rem) {
+      .wrap { width: calc(100% - 1.25rem); }
+      .card { padding: .85rem; }
+      table { font-size: .875rem; }
+      th, td { padding-inline: .15rem; }
+      .review button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand">Plata</div>
+      <h1 id="bill-heading">Dinner split</h1>
+      <p id="bill-detail" hidden></p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="tabs" role="tablist" aria-label="Bill workflow">
+      <button type="button" id="entry-tab" role="tab" aria-selected="true" aria-controls="entry-panel">New Bill</button>
+      <button type="button" id="split-tab" role="tab" aria-selected="false" aria-controls="split-panel" tabindex="-1">Split &amp; payments</button>
+    </div>
+
+    <section class="card editor" id="entry-panel" role="tabpanel" aria-labelledby="entry-tab">
+      <h2>Start a bill</h2>
+      <p class="hint">Upload a receipt photo to fill in the bill details using OpenRouter.</p>
+      <div class="editor-actions">
+        <button type="button" id="upload-receipt">Upload receipt</button>
+        <input type="file" id="receipt-file" accept="image/jpeg,image/png,image/webp" hidden>
+        <button type="button" class="secondary" id="blank-bill">Enter manually</button>
+        <button type="button" class="secondary" id="load-sample">Load sample bill</button>
+      </div>
+      <p class="hint entry-message" id="upload-status" role="status" hidden></p>
+      <details class="receipt-photo" id="receipt-photo" hidden>
+        <summary>View receipt photo</summary>
+        <img id="receipt-preview" alt="Uploaded receipt for comparison with the extracted fields">
+      </details>
+      <form id="bill-form" novalidate>
+        <p class="hint receipt-checks" id="receipt-checks" role="status" hidden></p>
+        <div class="field form-section">
+          <label for="bill-name">Bill name</label>
+          <input id="bill-name" maxlength="80" placeholder="Friday dinner">
+        </div>
+        <fieldset class="form-section">
+          <legend>Diners</legend>
+          <div id="diner-fields"></div>
+          <div class="field">
+            <label for="payer">Who paid?</label>
+            <select id="payer"></select>
+          </div>
+          <div class="editor-actions"><button type="button" class="secondary" id="add-diner">Add diner</button></div>
+        </fieldset>
+        <fieldset class="form-section">
+          <legend>Items</legend>
+          <div id="item-fields"></div>
+          <button type="button" class="secondary" id="add-item">Add item</button>
+        </fieldset>
+        <fieldset class="form-section">
+          <legend>Receipt amounts</legend>
+          <div class="receipt-fields">
+            <div class="field"><label for="subtotal">Subtotal ($)</label><input id="subtotal" inputmode="decimal" placeholder="Optional for manual entry"></div>
+            <div class="field"><label for="tax">Tax ($)</label><input id="tax" inputmode="decimal" placeholder="0.00"></div>
+            <div class="field"><label for="tip">Tip ($)</label><input id="tip" inputmode="decimal" placeholder="0.00"></div>
+            <div class="field"><label for="receipt-total">Receipt total ($)</label><input id="receipt-total" inputmode="decimal" placeholder="0.00"></div>
+          </div>
+        </fieldset>
+        <p class="hint entry-message" id="entry-status" role="status"></p>
+        <div class="editor-actions"><button type="submit">Review split</button></div>
+      </form>
+      <noscript>Enable JavaScript to enter and approve a bill.</noscript>
+    </section>
+
+    <div class="review-grid" id="split-panel" role="tabpanel" aria-labelledby="split-tab" hidden>
+    <section class="card" aria-labelledby="receipt-heading">
+      <h2 id="receipt-heading">Receipt</h2>
+      <dl class="receipt money" id="receipt"></dl>
+    </section>
+
+    <section class="card" aria-labelledby="split-heading">
+      <h2 id="split-heading">Split the bill</h2>
+      <p class="hint">Tax and tip follow each diner’s share of the food.</p>
+      <table aria-label="Per-person breakdown">
+        <thead>
+          <tr>
+            <th scope="col">Diner</th>
+            <th scope="col">Food</th>
+            <th scope="col">Tax</th>
+            <th scope="col">Tip</th>
+            <th scope="col">Total</th>
+          </tr>
+        </thead>
+        <tbody id="breakdown" class="money"></tbody>
+        <tfoot>
+          <tr><th scope="row" colspan="4">Split total</th><td id="split-total" class="money">—</td></tr>
+        </tfoot>
+      </table>
+
+      <p class="split-status" id="split-status" role="status"></p>
+      <div class="review">
+        <button type="button" id="approve" disabled>Approve split</button>
+        <p class="hint" id="review-status" role="status">Approve to see reimbursement texts.</p>
+      </div>
+      <button type="button" class="secondary edit-bill" id="edit-bill">Edit bill details</button>
+    </section>
+
+    <section class="card payments" id="payments" aria-labelledby="payments-heading" hidden>
+      <h2 id="payments-heading">Payments</h2>
+      <p class="payment-total" role="status">
+        <span id="outstanding-label">Total still owed</span><strong id="outstanding-total" class="money"></strong>
+      </p>
+      <div id="payment-list"></div>
+    </section>
+
+    <section class="card drafts" id="drafts" aria-labelledby="drafts-heading" hidden>
+      <h2 id="drafts-heading">Reimbursement texts</h2>
+      <p class="hint">Copy a text for each diner to send yourself.</p>
+      <div id="draft-list"></div>
+    </section>
+    </div>
+    <p class="hint" id="storage-status" role="status"></p>
+  </main>
+
+  <script>
+    const $ = selector => document.querySelector(selector);
+    const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+    const dollars = cents => currency.format(cents / 100);
+    const sum = amounts => amounts.reduce((total, amount) => total + amount, 0);
+    const isDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+    const escapeHtml = value => value.replace(/[&<>"']/g, char => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char]);
+
+    function cents(value) {
+      if (typeof value !== 'string' || !/^(?:\d{1,7}(?:\.\d{0,2})?|\.\d{1,2})$/.test(value.trim())) return null;
+      const [whole, fraction = ''] = value.trim().split('.');
+      return Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
+    }
+
+    function validQuantity(value) {
+      return typeof value === 'string' && /^\d{1,5}(?:\.\d{1,3})?$/.test(value.trim()) && Number(value) > 0;
+    }
+
+    function blankBill() {
+      return {
+        name: '', diners: [{ id: 'd1', name: '' }, { id: 'd2', name: '' }], payer: 'd1',
+        items: [{ name: '', price: '', assigned: [] }], tax: '0.00', tip: '0.00', total: ''
+      };
+    }
+
+    function billFromReceipt(receipt) {
+      const items = receipt.items.map(item => ({
+        name: item.name ?? '', quantity: item.quantity ?? '', unitPrice: item.unit_price ?? '',
+        price: item.line_total ?? '', assigned: []
+      }));
+      return {
+        ...blankBill(), receiptImported: true,
+        name: receipt.restaurant ?? '',
+        items: items.length ? items : [{ name: '', quantity: '', unitPrice: '', price: '', assigned: [] }],
+        subtotal: receipt.subtotal ?? '', tax: receipt.tax ?? '', tip: receipt.tip ?? '', total: receipt.total ?? ''
+      };
+    }
+
+    function sampleBill(shared = ['d1', 'd2', 'd3']) {
+      const diners = ['A', 'B', 'C', 'D', 'E'].map((name, index) => ({ id: 'd' + (index + 1), name }));
+      return {
+        name: 'Shared wings dinner', diners, payer: 'd1',
+        items: [
+          ...diners.map(({ id, name }) => ({ name: 'Entrée for ' + name, price: '12.00', assigned: [id] })),
+          { name: 'Shared wings', price: '18.00', assigned: shared }
+        ],
+        tax: '7.80', tip: '15.60', total: '101.40'
+      };
+    }
+
+    // Allocate in cents. The largest fractions receive leftover cents, with diner order breaking ties.
+    function allocate(amount, weights) {
+      if (amount === 0) return weights.map(() => 0);
+      const totalWeight = BigInt(sum(weights));
+      const numerators = weights.map(weight => BigInt(amount) * BigInt(weight));
+      const shares = numerators.map(numerator => Number(numerator / totalWeight));
+      const remainders = numerators.map(numerator => Number(numerator % totalWeight));
+      const byRemainder = weights.map((_, index) => index).sort((a, b) => remainders[b] - remainders[a] || a - b);
+      for (const index of byRemainder.slice(0, amount - sum(shares))) {
+        shares[index] += 1;
+      }
+      return shares;
+    }
+
+    function billError(bill) {
+      if (typeof bill?.name !== 'string' || !bill.name.trim()) return 'Enter a bill name.';
+      if (bill.receiptImported && cents(bill.tip) === null) return 'Confirm the actual tip. Enter 0 if there was no tip.';
+      if ((bill.receiptImported || bill.subtotal) && cents(bill.subtotal) === null) return 'Enter the receipt subtotal.';
+      if (!Array.isArray(bill.diners) || !bill.diners.length) return 'Add at least one diner.';
+      if (bill.diners.some(diner => !/^d[1-9]\d{0,7}$/.test(diner?.id) ||
+          typeof diner.name !== 'string' || !diner.name.trim())) return 'Enter a name for each diner.';
+      const ids = new Set(bill.diners.map(diner => diner.id));
+      if (ids.size !== bill.diners.length || !ids.has(bill.payer)) return 'Select who paid the bill.';
+      if (!Array.isArray(bill.items) || !bill.items.length) return 'Add at least one item.';
+      for (const [index, item] of bill.items.entries()) {
+        if (typeof item?.name !== 'string' || !item.name.trim()) return 'Enter a name for item ' + (index + 1) + '.';
+        if (bill.receiptImported && !validQuantity(item.quantity)) return 'Confirm the quantity for ' + item.name.trim() + '.';
+        if (item.unitPrice && cents(item.unitPrice) === null) return 'Check the unit price for ' + item.name.trim() + '.';
+        if (cents(item.price) === null) return 'Enter a valid price for ' + item.name.trim() + '.';
+        if (!Array.isArray(item.assigned) || !item.assigned.length || item.assigned.some(id => !ids.has(id))) {
+          return 'Assign ' + item.name.trim() + ' to at least one diner.';
+        }
+      }
+      if ([bill.tax, bill.tip, bill.total].some(value => cents(value) === null)) {
+        return 'Enter tax, tip, and receipt total as dollar amounts, using up to two decimal places.';
+      }
+      if (bill.items.every(item => cents(item.price) === 0) && (cents(bill.tax) || cents(bill.tip))) {
+        return 'Tax and tip need at least one item with a price above zero.';
+      }
+      return '';
+    }
+
+    function calculateSplit(bill) {
+      const food = bill.diners.map(() => 0);
+      for (const item of bill.items) {
+        const shares = allocate(cents(item.price), bill.diners.map(({ id }) => Number(item.assigned.includes(id))));
+        shares.forEach((share, index) => { food[index] += share; });
+      }
+      const tax = allocate(cents(bill.tax), food);
+      const tip = allocate(cents(bill.tip), food);
+      const rows = bill.diners.map(({ id, name }, index) => ({
+        id, name: name.trim(), food: food[index], tax: tax[index], tip: tip[index],
+        total: food[index] + tax[index] + tip[index]
+      }));
+      const subtotal = sum(food);
+      const total = sum(rows.map(row => row.total));
+      const expected = sum(bill.items.map(item => cents(item.price))) + cents(bill.tax) + cents(bill.tip);
+      const subtotalMatches = !bill.subtotal || subtotal === cents(bill.subtotal);
+      return { rows, subtotal, total, subtotalMatches, reconciled: subtotalMatches && total === expected && total === cents(bill.total) };
+    }
+
+    const entryTab = $('#entry-tab');
+    const splitTab = $('#split-tab');
+    const entryPanel = $('#entry-panel');
+    const splitPanel = $('#split-panel');
+    const form = $('#bill-form');
+    const dinerFields = $('#diner-fields');
+    const itemFields = $('#item-fields');
+    const payerField = $('#payer');
+    const entryStatus = $('#entry-status');
+    const breakdown = $('#breakdown');
+    const splitTotal = $('#split-total');
+    const splitStatus = $('#split-status');
+    const approve = $('#approve');
+    const reviewStatus = $('#review-status');
+    const storageStatus = $('#storage-status');
+    const drafts = $('#drafts');
+    const draftList = $('#draft-list');
+    const payments = $('#payments');
+    const paymentList = $('#payment-list');
+    const outstandingTotal = $('#outstanding-total');
+    const storageKey = 'plata:bill:v2';
+    const moneyFields = { subtotal: $('#subtotal'), tax: $('#tax'), tip: $('#tip'), total: $('#receipt-total') };
+    const fileInput = $('#receipt-file');
+    const uploadButton = $('#upload-receipt');
+    const uploadStatus = $('#upload-status');
+    const photoPreview = $('#receipt-preview');
+
+    let savedBill = loadBill();
+    let draft = savedBill ? structuredClone(savedBill.bill) : blankBill();
+    let editingSaved = Boolean(savedBill);
+    let approved = editingSaved;
+    let currentSplit;
+    let nextDinerNumber;
+    let receiptUpload;
+    let photoUrl;
+
+    function localDate(daysAhead = 0) {
+      const date = new Date();
+      date.setDate(date.getDate() + daysAhead);
+      return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+        .map(part => String(part).padStart(2, '0')).join('-');
+    }
+
+    function migrateSample(legacy) {
+      const names = ['A', 'B', 'C', 'D', 'E'];
+      if (!Array.isArray(legacy?.selected) || !legacy.selected.length ||
+          legacy.selected.some(name => !names.includes(name))) return null;
+      const bill = sampleBill(legacy.selected.map(name => 'd' + (names.indexOf(name) + 1)));
+      const payments = Object.fromEntries(bill.diners.map(({ id, name }) =>
+        [id, name === 'A' ? { received: [], followUp: null } : legacy.payments?.[name]]
+      ));
+      return { bill, payments, defaultFollowUp: legacy.defaultFollowUp };
+    }
+
+    function loadBill() {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        const legacy = raw === null ? localStorage.getItem('plata:wings-bill:v1') : null;
+        if (raw === null && legacy === null) return null;
+        const saved = raw === null ? migrateSample(JSON.parse(legacy)) : JSON.parse(raw);
+        const bill = saved?.bill;
+        if (!billError(bill) && isDate(saved.defaultFollowUp) && calculateSplit(bill).reconciled &&
+            bill.diners.every(({ id }) => {
+              const record = saved.payments?.[id];
+              return Array.isArray(record?.received) && (record.followUp === null || isDate(record.followUp)) &&
+                record.received.every(entry => Number.isSafeInteger(entry?.amount) && entry.amount > 0 && isDate(entry.followUp));
+            })) return saved;
+      } catch {
+        // Storage may be blocked or contain unreadable data.
+      }
+      storageStatus.textContent = 'Plata could not load the saved bill from this browser.';
+      return null;
+    }
+
+    function saveBill() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(savedBill));
+        storageStatus.textContent = '';
+      } catch {
+        storageStatus.textContent = 'Changes are only available until you leave this page. Browser storage could not be updated.';
+      }
+    }
+
+    function renderHeading() {
+      $('#bill-heading').textContent = draft.name.trim() || 'Dinner split';
+      const payerName = draft.diners.find(diner => diner.id === draft.payer)?.name.trim();
+      const dinerCount = draft.diners.length;
+      $('#bill-detail').textContent = dinerCount + (dinerCount === 1 ? ' diner' : ' diners') +
+        (payerName ? ' · ' + payerName + ' paid the bill' : '');
+      $('#bill-detail').hidden = !draft.name.trim() && !payerName;
+    }
+
+    function renderDinerOptions() {
+      payerField.replaceChildren(...draft.diners.map(({ id, name }, index) => {
+        const option = document.createElement('option');
+        option.value = id;
+        option.textContent = name.trim() || 'Diner ' + (index + 1);
+        return option;
+      }));
+      payerField.value = draft.payer;
+      for (const [index, item] of draft.items.entries()) {
+        const choices = itemFields.querySelector('[data-choices="' + index + '"]');
+        choices.replaceChildren(...draft.diners.map(({ id, name }, dinerIndex) => {
+          const label = document.createElement('label');
+          label.className = 'choice';
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.value = id;
+          checkbox.dataset.assign = index;
+          checkbox.checked = item.assigned.includes(id);
+          const caption = document.createElement('span');
+          caption.textContent = name.trim() || 'Diner ' + (dinerIndex + 1);
+          label.append(checkbox, caption);
+          return label;
+        }));
+      }
+    }
+
+    function renderDinerFields() {
+      dinerFields.innerHTML = draft.diners.map(({ id, name }, index) =>
+        '<div class="editor-row"><div class="field"><label for="name-' + id + '">Diner ' + (index + 1) +
+        ' name</label><input id="name-' + id + '" data-diner="' + id + '" maxlength="80" value="' +
+        escapeHtml(name) + '"></div><button type="button" class="secondary" data-remove-diner="' + id +
+        '" aria-label="Remove diner ' + (index + 1) + '"' + (draft.diners.length === 1 ? ' disabled' : '') +
+        '>Remove</button></div>'
+      ).join('');
+    }
+
+    function renderItemFields() {
+      itemFields.innerHTML = draft.items.map(({ name, price, quantity, unitPrice }, index) => {
+        const receiptFields = draft.receiptImported ? `
+          <div class="receipt-fields">
+            <div class="field"><label for="item-quantity-${index}">Quantity</label>
+              <input id="item-quantity-${index}" data-item="${index}" data-field="quantity" inputmode="decimal" value="${escapeHtml(quantity ?? '')}"></div>
+            <div class="field"><label for="item-unit-price-${index}">Unit price ($)</label>
+              <input id="item-unit-price-${index}" data-item="${index}" data-field="unitPrice" inputmode="decimal" placeholder="Optional" value="${escapeHtml(unitPrice ?? '')}"></div>
+          </div>
+          <p class="hint receipt-item-check" id="item-check-${index}" hidden></p>` : '';
+        return `<fieldset class="editor-item"><legend>Item ${index + 1}</legend>
+          <div class="editor-row price-fields">
+            <div class="field"><label for="item-name-${index}">Item name</label>
+              <input id="item-name-${index}" data-item="${index}" data-field="name" maxlength="80" value="${escapeHtml(name)}"></div>
+            <div class="field"><label for="item-price-${index}">${draft.receiptImported ? 'Line total' : 'Price'} ($)</label>
+              <input id="item-price-${index}" data-item="${index}" data-field="price" inputmode="decimal" value="${escapeHtml(price)}"></div>
+          </div>
+          ${receiptFields}
+          <p class="hint" id="assign-label-${index}">Assign to</p>
+          <div class="choices" role="group" aria-labelledby="assign-label-${index}" data-choices="${index}"></div>
+          <button type="button" class="secondary" data-remove-item="${index}" aria-label="Remove item ${index + 1}"
+            ${draft.items.length === 1 ? 'disabled' : ''}>Remove item</button>
+        </fieldset>`;
+      }).join('');
+    }
+
+    function renderReceiptChecks() {
+      const imported = Boolean(draft.receiptImported);
+      const checks = $('#receipt-checks');
+      const messages = [];
+      const nameMissing = imported && !draft.name.trim();
+      $('#bill-name').setAttribute('aria-invalid', String(nameMissing));
+      if (nameMissing) messages.push('Confirm the restaurant or bill name.');
+      const missingMoney = [];
+      for (const [key, input] of Object.entries(moneyFields)) {
+        const missing = imported && cents(draft[key]) === null;
+        input.setAttribute('aria-invalid', String(missing));
+        if (missing) input.setAttribute('aria-describedby', checks.id);
+        else input.removeAttribute('aria-describedby');
+        if (missing && key !== 'tip') missingMoney.push(key === 'total' ? 'final total' : key);
+      }
+      moneyFields.tip.placeholder = imported ? 'Confirm actual tip' : '0.00';
+      if (imported && cents(draft.tip) === null) messages.push('Confirm the actual tip. Enter $0.00 if there was no tip.');
+      if (missingMoney.length) messages.push('Confirm the receipt ' + missingMoney.join(', ') + '.');
+      if (imported) {
+        for (const [index, item] of draft.items.entries()) {
+          const fields = [
+            ['name', 'item name', !item.name.trim()],
+            ['price', 'line total', cents(item.price) === null],
+            ['quantity', 'quantity', !validQuantity(item.quantity)],
+            ['unit-price', 'unit price', Boolean(item.unitPrice) && cents(item.unitPrice) === null]
+          ];
+          const note = $('#item-check-' + index);
+          const missing = [];
+          for (const [key, label, invalid] of fields) {
+            const input = $('#item-' + key + '-' + index);
+            input.setAttribute('aria-invalid', String(invalid));
+            if (invalid) {
+              missing.push(label);
+              input.setAttribute('aria-describedby', note.id);
+            } else {
+              input.removeAttribute('aria-describedby');
+            }
+          }
+          note.textContent = missing.length ? 'Confirm ' + missing.join(', ') + '.' : '';
+          note.hidden = !missing.length;
+        }
+        const lineAmounts = draft.items.map(item => cents(item.price));
+        const subtotal = cents(draft.subtotal);
+        if (subtotal !== null && lineAmounts.every(amount => amount !== null) && sum(lineAmounts) !== subtotal) {
+          messages.push('The item lines add up to ' + dollars(sum(lineAmounts)) + ', but the subtotal is ' + dollars(subtotal) + '.');
+        }
+      }
+      checks.textContent = messages.join(' ');
+      checks.hidden = !messages.length;
+    }
+
+    function entryMessage(error = '') {
+      entryStatus.toggleAttribute('data-error', Boolean(error));
+      entryStatus.textContent = error || (savedBill && !editingSaved
+        ? 'Approving this bill replaces the saved bill in this browser.'
+        : '');
+    }
+
+    function renderEditor() {
+      nextDinerNumber = Math.max(...draft.diners.map(({ id }) => Number(id.slice(1)))) + 1;
+      $('#bill-name').value = draft.name;
+      for (const [key, field] of Object.entries(moneyFields)) field.value = draft[key] ?? '';
+      $('#blank-bill').textContent = form.hidden ? 'Enter manually' : 'Start blank bill';
+      renderDinerFields();
+      renderItemFields();
+      renderDinerOptions();
+      renderHeading();
+      renderReceiptChecks();
+      entryMessage();
+    }
+
+    function markEdited() {
+      cancelUpload();
+      approved = false;
+      renderHeading();
+      renderReceiptChecks();
+      entryMessage();
+    }
+
+    function replaceDraft(bill) {
+      draft = bill;
+      editingSaved = false;
+      approved = false;
+      form.hidden = false;
+      setPhoto(null);
+      setUploadStatus('');
+      renderEditor();
+    }
+
+    function setUploadStatus(message, error = false) {
+      uploadStatus.textContent = message;
+      uploadStatus.toggleAttribute('data-error', error);
+      uploadStatus.hidden = !message;
+    }
+
+    function setPhoto(file) {
+      if (photoUrl) URL.revokeObjectURL(photoUrl);
+      photoUrl = file ? URL.createObjectURL(file) : null;
+      if (photoUrl) photoPreview.src = photoUrl;
+      else photoPreview.removeAttribute('src');
+      const photo = $('#receipt-photo');
+      photo.hidden = !photoUrl;
+      photo.open = false;
+    }
+
+    function cancelUpload() {
+      if (!receiptUpload) return;
+      receiptUpload.abort();
+      receiptUpload = null;
+      uploadButton.disabled = false;
+      setUploadStatus('');
+    }
+
+    uploadButton.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', async () => {
+      const [file] = fileInput.files;
+      fileInput.value = '';
+      if (!file) return;
+
+      const extension = file.name.split('.').pop().toLowerCase();
+      const imageTypes = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+      const mediaType = file.type || imageTypes[extension];
+      if (!Object.values(imageTypes).includes(mediaType) || !file.size || file.size > 8 * 1024 * 1024) {
+        setUploadStatus('Choose a JPEG, PNG, or WebP photo under 8 MB.', true);
+        return;
+      }
+
+      cancelUpload();
+      const controller = new AbortController();
+      receiptUpload = controller;
+      uploadButton.disabled = true;
+      setUploadStatus('Reading receipt…');
+      try {
+        const response = await fetch('/api/receipts/extract', {
+          method: 'POST', headers: { 'Content-Type': mediaType }, body: file, signal: controller.signal
+        });
+        if (!response.headers.get('Content-Type')?.includes('application/json')) {
+          throw new Error('Start Plata with python3 server.py to read receipts.');
+        }
+        const receipt = await response.json();
+        if (receiptUpload !== controller) return;
+        if (!response.ok) throw new Error(receipt.error || 'The receipt could not be read.');
+        if (receipt.currency && receipt.currency !== 'USD') {
+          throw new Error('This receipt uses ' + receipt.currency + '. Plata’s bill form uses USD.');
+        }
+        replaceDraft(billFromReceipt(receipt));
+        setPhoto(file);
+        setUploadStatus(receipt.items.length
+          ? 'Receipt loaded. Check the details against the photo, then add diners and assign items.'
+          : 'No item lines were readable. Try a clearer photo or fill in the item details.');
+      } catch (error) {
+        if (receiptUpload === controller) setUploadStatus(error.message || 'Receipt upload failed. Try again or enter it manually.', true);
+      } finally {
+        if (receiptUpload === controller) {
+          receiptUpload = null;
+          uploadButton.disabled = false;
+        }
+      }
+    });
+
+    form.addEventListener('input', ({ target }) => {
+      const { diner, item, field, assign } = target.dataset;
+      if (diner !== undefined) {
+        draft.diners.find(person => person.id === diner).name = target.value;
+        renderDinerOptions();
+      } else if (item !== undefined) {
+        draft.items[item][field] = target.value;
+      } else if (assign !== undefined) {
+        const assigned = draft.items[assign].assigned;
+        draft.items[assign].assigned = target.checked ? [...assigned, target.value] : assigned.filter(id => id !== target.value);
+      } else if (target === payerField) {
+        draft.payer = target.value;
+      } else if (target === $('#bill-name')) {
+        draft.name = target.value;
+      } else {
+        for (const [key, input] of Object.entries(moneyFields)) {
+          if (target === input) draft[key] = target.value;
+        }
+      }
+      markEdited();
+    });
+
+    form.addEventListener('click', ({ target }) => {
+      if (target.dataset.removeDiner !== undefined && draft.diners.length > 1) {
+        const removed = target.dataset.removeDiner;
+        draft.diners = draft.diners.filter(({ id }) => id !== removed);
+        if (draft.payer === removed) draft.payer = draft.diners[0].id;
+        for (const item of draft.items) item.assigned = item.assigned.filter(id => id !== removed);
+        renderDinerFields();
+        renderDinerOptions();
+        $('#add-diner').focus();
+        markEdited();
+      }
+      if (target.dataset.removeItem !== undefined && draft.items.length > 1) {
+        draft.items.splice(Number(target.dataset.removeItem), 1);
+        renderItemFields();
+        renderDinerOptions();
+        $('#add-item').focus();
+        markEdited();
+      }
+    });
+
+    $('#add-diner').addEventListener('click', () => {
+      const id = 'd' + nextDinerNumber++;
+      draft.diners.push({ id, name: '' });
+      renderDinerFields();
+      renderDinerOptions();
+      $('#name-' + id).focus();
+      markEdited();
+    });
+
+    $('#add-item').addEventListener('click', () => {
+      draft.items.push({ name: '', price: '', assigned: [] });
+      renderItemFields();
+      renderDinerOptions();
+      $('#item-name-' + (draft.items.length - 1)).focus();
+      markEdited();
+    });
+
+    $('#blank-bill').addEventListener('click', () => {
+      cancelUpload();
+      replaceDraft(blankBill());
+      $('#bill-name').focus();
+    });
+    $('#load-sample').addEventListener('click', () => {
+      cancelUpload();
+      replaceDraft(sampleBill());
+    });
+
+    function openPanel(tab, focus = false) {
+      const showSplit = tab === splitTab;
+      entryTab.setAttribute('aria-selected', String(!showSplit));
+      splitTab.setAttribute('aria-selected', String(showSplit));
+      entryTab.tabIndex = showSplit ? -1 : 0;
+      splitTab.tabIndex = showSplit ? 0 : -1;
+      entryPanel.hidden = showSplit;
+      splitPanel.hidden = !showSplit;
+      if (showSplit) {
+        cancelUpload();
+        renderSplit();
+      }
+      if (focus) tab.focus();
+    }
+
+    entryTab.addEventListener('click', () => openPanel(entryTab));
+    splitTab.addEventListener('click', () => openPanel(splitTab));
+    $('#edit-bill').addEventListener('click', () => openPanel(entryTab, true));
+    $('.tabs').addEventListener('keydown', event => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      const tab = event.key === 'Home' ? entryTab : event.key === 'End' ? splitTab :
+        event.target === entryTab ? splitTab : entryTab;
+      openPanel(tab, true);
+    });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const error = billError(draft);
+      entryMessage(error);
+      if (!error) openPanel(splitTab, true);
+    });
+
+    function renderReceipt(split) {
+      if (!split) {
+        $('#receipt').replaceChildren();
+        return;
+      }
+      const line = (name, amount, total = false) =>
+        '<div' + (total ? ' class="receipt-total"' : '') + '><dt>' + escapeHtml(name) +
+        '</dt><dd>' + dollars(amount) + '</dd></div>';
+      const itemLines = draft.items.map(item => {
+        const label = validQuantity(item.quantity) && Number(item.quantity) !== 1
+          ? item.quantity.trim() + ' × ' + item.name.trim() : item.name.trim();
+        return line(label, cents(item.price));
+      });
+      $('#receipt').innerHTML = itemLines.join('') +
+        line('Subtotal', cents(draft.subtotal) ?? split.subtotal) + line('Tax', cents(draft.tax)) + line('Tip', cents(draft.tip)) +
+        line('Receipt total', cents(draft.total), true);
+    }
+
+    function renderSplit() {
+      const error = billError(draft);
+      currentSplit = error ? null : calculateSplit(draft);
+      renderReceipt(currentSplit);
+
+      breakdown.innerHTML = currentSplit?.rows.map(row => {
+        const payer = row.id === draft.payer ? ' <span class="payer">· Payer</span>' : '';
+        const cells = [row.food, row.tax, row.tip, row.total].map(amount => '<td>' + dollars(amount) + '</td>').join('');
+        return '<tr><th scope="row">' + escapeHtml(row.name) + payer + '</th>' + cells + '</tr>';
+      }).join('') ?? '';
+      splitTotal.textContent = currentSplit ? dollars(currentSplit.total) : '—';
+      splitStatus.toggleAttribute('data-error', !currentSplit?.reconciled);
+      splitStatus.textContent = error || (currentSplit.reconciled
+        ? 'Matches the ' + dollars(cents(draft.total)) + ' receipt to the cent.'
+        : 'Items, tax, and tip add up to ' + dollars(currentSplit.total) + '. The receipt total is ' +
+          dollars(cents(draft.total)) + '. Edit the bill to reconcile.');
+      if (currentSplit && !currentSplit.subtotalMatches) {
+        splitStatus.textContent = 'The item lines add up to ' + dollars(currentSplit.subtotal) +
+          ', but the receipt subtotal is ' + dollars(cents(draft.subtotal)) + '. Edit the bill to reconcile.';
+      }
+      if (approved && currentSplit?.reconciled) {
+        renderApprovedSplit();
+        return;
+      }
+      drafts.hidden = true;
+      draftList.replaceChildren();
+      payments.hidden = true;
+      paymentList.replaceChildren();
+      approve.disabled = !currentSplit?.reconciled;
+      approve.textContent = 'Approve split';
+      reviewStatus.textContent = savedBill && !editingSaved ? 'Approval replaces the saved bill in this browser.' :
+        'Approve to save the bill and see payments and texts.';
+    }
+
+    function friendBalances() {
+      return currentSplit.rows.filter(row => row.id !== draft.payer).map(({ id, name, total }) => {
+        const record = savedBill.payments[id];
+        const received = sum(record.received.map(entry => entry.amount));
+        return { id, name, record, received, balance: Math.max(0, total - received), overpaid: Math.max(0, received - total) };
+      });
+    }
+
+    async function copyText(message, feedback) {
+      try {
+        await navigator.clipboard.writeText(message.value);
+        feedback.textContent = 'Copied.';
+      } catch {
+        message.focus();
+        message.select();
+        feedback.textContent = 'Text selected. Use your device’s copy command.';
+      }
+    }
+
+    function renderDrafts(balances, payerName) {
+      draftList.replaceChildren();
+      for (const { id, name, balance, received } of balances.filter(friend => friend.balance > 0)) {
+        const draftCard = document.createElement('div');
+        draftCard.className = 'draft';
+        const safeName = escapeHtml(name);
+        draftCard.innerHTML =
+          '<label for="draft-' + id + '">' + safeName + ' · ' + dollars(balance) + '</label>' +
+          '<textarea id="draft-' + id + '" rows="3" readonly></textarea><div class="copy-row">' +
+          '<button type="button" aria-label="Copy text for ' + safeName + '">Copy text</button>' +
+          '<span class="hint" role="status"></span></div>';
+        const message = draftCard.querySelector('textarea');
+        const details = received === 0 ? 'That covers your food, tax, and tip. ' : '';
+        message.value = 'Hey ' + name + '! Could you send me ' + dollars(balance) + ' for ' + draft.name.trim() +
+          '? ' + details + 'Thanks! — ' + payerName;
+        const feedback = draftCard.querySelector('[role="status"]');
+        draftCard.querySelector('button').addEventListener('click', () => copyText(message, feedback));
+        draftList.append(draftCard);
+      }
+      drafts.hidden = draftList.childElementCount === 0;
+    }
+
+    function refreshReminders() {
+      const today = localDate();
+      for (const reminder of paymentList.querySelectorAll('.reminder-due')) {
+        const { followUp } = reminder.dataset;
+        reminder.hidden = !followUp || followUp > today;
+      }
+    }
+
+    function renderApprovedSplit() {
+      const balances = friendBalances();
+      const payerName = currentSplit.rows.find(row => row.id === draft.payer).name;
+      $('#outstanding-label').textContent = 'Total still owed to ' + payerName;
+      outstandingTotal.textContent = dollars(sum(balances.map(friend => friend.balance)));
+      paymentList.replaceChildren();
+      for (const { id, name, record, received, balance, overpaid } of balances) {
+        const safeName = escapeHtml(name);
+        const payment = document.createElement('section');
+        payment.className = 'payment';
+        payment.setAttribute('aria-labelledby', `payment-${id}`);
+        payment.innerHTML = `
+          <div class="payment-summary">
+            <h3 id="payment-${id}">${safeName}</h3>
+            <strong class="money">${dollars(balance)} owed</strong>
+          </div>
+          <p class="hint"><span class="payment-state" ${balance === 0 ? 'data-paid' : ''}>${balance === 0 ? 'Paid' : 'Unpaid'}</span>
+            · ${dollars(received)} received${overpaid ? ` · ${dollars(overpaid)} overpaid` : ''}</p>
+          <div class="payment-actions">
+            <button type="button" id="mark-${id}" aria-label="Mark paid for ${safeName}" ${balance === 0 ? 'hidden' : ''}>Mark paid</button>
+            <button type="button" id="undo-${id}" aria-label="Undo last payment for ${safeName}" ${received === 0 ? 'hidden' : ''}>Undo</button>
+          </div>
+          <div class="follow-up" ${balance === 0 ? 'hidden' : ''}>
+            <label class="hint" for="follow-up-${id}">Follow-up date</label>
+            <input type="date" id="follow-up-${id}" aria-label="Follow-up date for ${safeName}">
+            <span class="hint reminder-due" role="status" hidden>Follow-up due</span>
+            <button type="button" class="copy-follow-up" aria-label="Copy follow-up text for ${safeName}">Copy follow-up text</button>
+          </div>
+          <div class="follow-up-message" hidden>
+            <textarea rows="3" readonly aria-label="Follow-up text for ${safeName}"></textarea>
+            <p class="hint" role="status"></p>
+          </div>
+        `;
+
+        payment.querySelector(`#mark-${id}`).addEventListener('click', () => {
+          record.received.push({ amount: balance, followUp: record.followUp });
+          record.followUp = null;
+          saveBill();
+          renderApprovedSplit();
+          document.querySelector(`#undo-${id}`).focus();
+        });
+        payment.querySelector(`#undo-${id}`).addEventListener('click', () => {
+          const entry = record.received.pop();
+          const stillOwes = entry.amount > overpaid;
+          record.followUp = stillOwes ? record.followUp ?? entry.followUp : null;
+          saveBill();
+          renderApprovedSplit();
+          document.querySelector(`#${stillOwes ? 'mark' : 'undo'}-${id}`).focus();
+        });
+
+        const date = payment.querySelector('input');
+        const due = payment.querySelector('.reminder-due');
+        date.value = record.followUp ?? '';
+        due.dataset.followUp = date.value;
+        date.addEventListener('change', () => {
+          date.value = isDate(date.value) ? date.value : savedBill.defaultFollowUp;
+          record.followUp = date.value;
+          due.dataset.followUp = date.value;
+          refreshReminders();
+          saveBill();
+        });
+
+        const followUp = payment.querySelector('.follow-up-message');
+        payment.querySelector('.copy-follow-up').addEventListener('click', () => {
+          const message = followUp.querySelector('textarea');
+          message.value = `Hey ${name}! Quick reminder that you still owe ${dollars(balance)} for ${draft.name.trim()}. Could you send it when you get a chance? Thanks! — ${payerName}`;
+          followUp.hidden = false;
+          return copyText(message, followUp.querySelector('[role="status"]'));
+        });
+        paymentList.append(payment);
+      }
+
+      payments.hidden = false;
+      refreshReminders();
+      renderDrafts(balances, payerName);
+      approve.textContent = 'Split approved';
+      approve.disabled = true;
+      reviewStatus.textContent = 'Track payments and copy texts below.';
+    }
+
+    approve.addEventListener('click', () => {
+      if (!currentSplit?.reconciled || approved) return;
+      const previousPayments = editingSaved ? savedBill.payments : {};
+      savedBill = {
+        bill: structuredClone(draft),
+        defaultFollowUp: localDate(2),
+        payments: Object.fromEntries(draft.diners.map(({ id }) =>
+          [id, previousPayments[id] ?? { received: [], followUp: null }]
+        ))
+      };
+      savedBill.payments[draft.payer].followUp = null;
+      for (const { record, balance } of friendBalances()) {
+        record.followUp = balance > 0 ? record.followUp ?? savedBill.defaultFollowUp : null;
+      }
+      approved = true;
+      editingSaved = true;
+      entryMessage();
+      saveBill();
+      renderApprovedSplit();
+    });
+
+    form.hidden = !approved;
+    renderEditor();
+    openPanel(approved ? splitTab : entryTab);
+    window.addEventListener('pageshow', refreshReminders);
+    document.addEventListener('visibilitychange', refreshReminders);
+  </script>
+</body>
+</html>
