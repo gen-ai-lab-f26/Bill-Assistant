@@ -86,6 +86,12 @@
     .receipt-checks { margin-top: .85rem; padding: .65rem .75rem; border-radius: .55rem; background: var(--pale); color: var(--accent); }
     .field input[aria-invalid="true"] { border-color: var(--accent); background: var(--pale); }
     .receipt-item-check { color: var(--accent); }
+    .split-assist { margin-top: 1rem; padding: .85rem; border: 1px solid var(--line); border-radius: .7rem; }
+    .split-assist h3 { margin: 0 0 .45rem; }
+    .split-assist legend { padding-inline: .25rem; }
+    .split-assist details { margin-top: .65rem; }
+    .split-assist summary { color: var(--accent); cursor: pointer; }
+    .split-assist details form { align-items: end; }
     .edit-bill { margin-top: .65rem; }
 
     .card {
@@ -132,7 +138,10 @@
     }
     .choice:has(:checked) { background: var(--pale); border-color: #c086a0; color: var(--accent); }
     .choice input { flex: 0 0 1rem; height: 1rem; margin: 0; accent-color: var(--accent); }
-    .choice span, .receipt dt, tbody th, .payment h3, h1 { overflow-wrap: anywhere; }
+    .assignment-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); }
+    .assignment-choices .choice { min-height: 52px; justify-content: flex-start; gap: .55rem; padding-inline: .75rem; }
+    .assignment-choices .choice:has(:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 650; }
+    .choice span, .receipt dt, tbody th, h1 { overflow-wrap: anywhere; }
 
     table { width: 100%; margin-top: 1rem; border-collapse: collapse; }
     th, td { padding: .68rem .25rem; border-bottom: 1px solid var(--line); text-align: right; }
@@ -166,7 +175,6 @@
     button:hover:not(:disabled) { background: #522037; }
     button:disabled { background: #f0e9ed; border-color: var(--line); color: #68575f; cursor: default; }
 
-    .drafts, .payments { grid-column: 2; }
     .payment-total {
       display: flex;
       justify-content: space-between;
@@ -177,12 +185,7 @@
       font-weight: 700;
     }
     .payment-total span { overflow-wrap: anywhere; }
-    .payment { padding-top: .85rem; }
-    .payment + .payment { border-top: 1px solid var(--line); margin-top: .85rem; }
     .payment-summary { display: flex; justify-content: space-between; gap: .65rem; align-items: baseline; }
-    .payment h3 { margin: 0; font-size: 1rem; }
-    .payment-state { color: var(--accent); font-weight: 650; }
-    .payment-state[data-paid] { color: var(--green); }
     .payment-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .65rem; }
     .payment-actions button, .follow-up button { background: white; color: var(--accent); }
     .payment-actions button:hover, .follow-up button:hover { background: var(--pale); }
@@ -200,9 +203,6 @@
     .reminder-due { color: var(--accent); font-weight: 650; }
     .follow-up-message { margin-top: .5rem; }
     #storage-status:not(:empty) { margin-top: .55rem; }
-    .draft + .draft { margin-top: 1.25rem; }
-    .draft:first-child { margin-top: 1rem; }
-    .draft label { display: block; font-weight: 650; margin-bottom: .4rem; }
     textarea {
       display: block;
       width: 100%;
@@ -218,11 +218,30 @@
     .copy-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-top: .45rem; }
     .copy-row button { background: white; color: var(--accent); }
     .copy-row button:hover { background: var(--pale); }
+    .receipt-shortcuts { margin-bottom: 1rem; align-items: end; }
+    .receipt-shortcuts .field { flex: 1 1 15rem; }
+    .owed-panel, .owed-list { display: grid; gap: 1rem; }
+    .receipt-history { margin-top: 1.5rem; }
+    .receipt-history h2 { margin-bottom: .65rem; }
+    .past-receipt details { margin-top: .75rem; }
+    .past-receipt .hint { margin-top: .3rem; }
+    .past-receipt table { margin-bottom: .65rem; }
+    .photo-dialog { max-width: min(44rem, calc(100% - 1.25rem)); color: inherit; }
+    .photo-dialog::backdrop { background: rgb(48 36 44 / .65); }
+    .photo-dialog img { display: block; max-width: 100%; max-height: 70dvh; margin-top: .75rem; object-fit: contain; }
+    .photo-dialog form { margin-top: .75rem; }
+    .owed-receipt details { margin-top: .5rem; }
+    .owed-card summary { color: var(--accent); cursor: pointer; }
+    .owed-receipt { border-top: 1px solid var(--line); padding-block: .65rem; }
+    .owed-receipt p { overflow-wrap: anywhere; }
+    .owed-draft { margin-top: .75rem; }
+    .owed-card h3 { margin: 0; font-size: 1.1rem; }
+    .owed-card .payment-summary { margin-bottom: .5rem; }
+    .owed-card .payment-summary h3 { overflow-wrap: anywhere; }
 
     @media (max-width: 48rem) {
       main { padding-top: 1rem; }
       .review-grid { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-      .drafts, .payments { grid-column: auto; }
     }
 
     @media (max-width: 27rem) {
@@ -245,12 +264,18 @@
 
   <main class="wrap">
     <div class="tabs" role="tablist" aria-label="Bill workflow">
-      <button type="button" id="entry-tab" role="tab" aria-selected="true" aria-controls="entry-panel">New Bill</button>
-      <button type="button" id="split-tab" role="tab" aria-selected="false" aria-controls="split-panel" tabindex="-1">Split &amp; payments</button>
+      <button type="button" id="entry-tab" role="tab" aria-selected="true" aria-controls="receipts-panel">Receipts</button>
+      <button type="button" id="owed-tab" role="tab" aria-selected="false" aria-controls="owed-panel" tabindex="-1">Who owes me</button>
     </div>
 
-    <section class="card editor" id="entry-panel" role="tabpanel" aria-labelledby="entry-tab">
-      <h2>Start a bill</h2>
+    <div id="receipts-panel" role="tabpanel" aria-labelledby="entry-tab">
+    <div class="editor-actions receipt-shortcuts" id="receipt-shortcuts" hidden>
+      <div class="field"><label for="saved-receipts">Saved receipts</label><select id="saved-receipts"></select></div>
+      <button type="button" class="secondary" id="open-receipt">Open receipt</button>
+      <button type="button" id="new-receipt">New receipt</button>
+    </div>
+    <section class="card editor" id="entry-panel" aria-labelledby="entry-heading">
+      <h2 id="entry-heading">Start a bill</h2>
       <p class="hint">Upload a receipt photo to fill in the bill details using OpenRouter.</p>
       <div class="editor-actions">
         <button type="button" id="upload-receipt">Upload receipt</button>
@@ -263,11 +288,35 @@
         <summary>View receipt photo</summary>
         <img id="receipt-preview" alt="Uploaded receipt for comparison with the extracted fields">
       </details>
+      <div class="editor-actions" id="split-modes" hidden>
+        <button type="button" id="guided-start">Start AI questions</button>
+        <button type="button" class="secondary" id="describe-start">Describe the split</button>
+      </div>
+      <form class="split-assist" id="describe-split" hidden>
+        <h3>Describe the split</h3>
+        <div class="field">
+          <label for="split-description">Who ate, who paid, and what did everyone have? You can tell me all at once.</label>
+          <textarea id="split-description" maxlength="3000" required rows="3"></textarea>
+        </div>
+        <div class="editor-actions"><button type="submit">Suggest split</button></div>
+      </form>
+      <p class="hint entry-message" id="describe-status" role="status" hidden></p>
+      <fieldset class="split-assist" id="split-question" tabindex="-1" hidden>
+        <legend id="split-question-text"></legend>
+        <div id="split-question-controls"></div>
+      </fieldset>
       <form id="bill-form" novalidate>
         <p class="hint receipt-checks" id="receipt-checks" role="status" hidden></p>
-        <div class="field form-section">
-          <label for="bill-name">Bill name</label>
-          <input id="bill-name" maxlength="80" placeholder="Friday dinner">
+        <div class="receipt-fields form-section">
+          <div class="field">
+            <label for="bill-name">Bill name</label>
+            <input id="bill-name" maxlength="80" placeholder="Friday dinner">
+          </div>
+          <div class="field">
+            <label for="receipt-date">Receipt date</label>
+            <input type="date" id="receipt-date" aria-describedby="receipt-date-hint">
+            <p class="hint" id="receipt-date-hint">Use the date printed on the receipt.</p>
+          </div>
         </div>
         <fieldset class="form-section">
           <legend>Diners</legend>
@@ -276,6 +325,7 @@
             <label for="payer">Who paid?</label>
             <select id="payer"></select>
           </div>
+          <div class="editor-actions"><label><input type="checkbox" id="paid-by-me" checked> I paid this receipt</label></div>
           <div class="editor-actions"><button type="button" class="secondary" id="add-diner">Add diner</button></div>
         </fieldset>
         <fieldset class="form-section">
@@ -298,9 +348,10 @@
       <noscript>Enable JavaScript to enter and approve a bill.</noscript>
     </section>
 
-    <div class="review-grid" id="split-panel" role="tabpanel" aria-labelledby="split-tab" hidden>
+    <div class="review-grid" id="split-panel" hidden>
     <section class="card" aria-labelledby="receipt-heading">
       <h2 id="receipt-heading">Receipt</h2>
+      <p class="hint" id="review-receipt-date"></p>
       <dl class="receipt money" id="receipt"></dl>
     </section>
 
@@ -326,26 +377,43 @@
       <p class="split-status" id="split-status" role="status"></p>
       <div class="review">
         <button type="button" id="approve" disabled>Approve split</button>
-        <p class="hint" id="review-status" role="status">Approve to see reimbursement texts.</p>
+        <p class="hint" id="review-status" role="status">Approve to save this receipt.</p>
       </div>
       <button type="button" class="secondary edit-bill" id="edit-bill">Edit bill details</button>
     </section>
 
-    <section class="card payments" id="payments" aria-labelledby="payments-heading" hidden>
-      <h2 id="payments-heading">Payments</h2>
-      <p class="payment-total" role="status">
-        <span id="outstanding-label">Total still owed</span><strong id="outstanding-total" class="money"></strong>
-      </p>
-      <div id="payment-list"></div>
-    </section>
-
-    <section class="card drafts" id="drafts" aria-labelledby="drafts-heading" hidden>
-      <h2 id="drafts-heading">Reimbursement texts</h2>
-      <p class="hint">Copy a text for each diner to send yourself.</p>
-      <div id="draft-list"></div>
+    </div>
+    <section class="receipt-history" aria-labelledby="receipt-history-heading">
+      <h2 id="receipt-history-heading">Past receipts</h2>
+      <p class="hint" id="past-receipts-empty">Approved bills appear here.</p>
+      <div class="owed-list" id="past-receipts"></div>
     </section>
     </div>
+
+    <section class="owed-panel" id="owed-panel" role="tabpanel" aria-labelledby="owed-tab" hidden>
+      <div class="card">
+        <h2>Who owes me</h2>
+        <p class="hint">Balances from receipts you marked as paid by you. Use the same name for a friend across receipts.</p>
+        <p class="payment-total" role="status"><span>Total outstanding</span><strong class="money" id="owed-total"></strong></p>
+        <fieldset id="follow-up-preferences" hidden>
+          <legend>AI follow-up preferences</legend>
+          <div class="receipt-fields">
+            <div class="field"><label for="follow-up-tone">Tone</label>
+              <select id="follow-up-tone"><option>Friendly</option><option>Brief</option><option>Direct</option></select></div>
+            <div class="field"><label for="follow-up-notes">Wording preferences</label>
+              <input id="follow-up-notes" maxlength="300" placeholder="Optional, e.g. keep it casual"></div>
+          </div>
+        </fieldset>
+      </div>
+      <div class="owed-list" id="owed-list"></div>
+    </section>
     <p class="hint" id="storage-status" role="status"></p>
+    <dialog class="card photo-dialog" id="photo-dialog" aria-labelledby="photo-dialog-title">
+      <h2 id="photo-dialog-title">Original receipt</h2>
+      <p class="hint" role="status"></p>
+      <img alt="" hidden>
+      <form method="dialog"><button type="submit" class="secondary" autofocus>Close</button></form>
+    </dialog>
   </main>
 
   <script>
@@ -353,7 +421,11 @@
     const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
     const dollars = cents => currency.format(cents / 100);
     const sum = amounts => amounts.reduce((total, amount) => total + amount, 0);
-    const isDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+    function isDate(value) {
+      if (typeof value !== 'string' || !/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+      const date = new Date(value);
+      return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+    }
     const escapeHtml = value => value.replace(/[&<>"']/g, char => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     })[char]);
@@ -381,8 +453,9 @@
         price: item.line_total ?? '', assigned: []
       }));
       return {
-        ...blankBill(), receiptImported: true,
+        ...blankBill(), receiptImported: true, payer: '',
         name: receipt.restaurant ?? '',
+        receiptDate: isDate(receipt.receipt_date) ? receipt.receipt_date : '',
         items: items.length ? items : [{ name: '', quantity: '', unitPrice: '', price: '', assigned: [] }],
         subtotal: receipt.subtotal ?? '', tax: receipt.tax ?? '', tip: receipt.tip ?? '', total: receipt.total ?? ''
       };
@@ -462,13 +535,20 @@
     }
 
     const entryTab = $('#entry-tab');
-    const splitTab = $('#split-tab');
+    const owedTab = $('#owed-tab');
+    const receiptsPanel = $('#receipts-panel');
+    const owedPanel = $('#owed-panel');
+    const savedReceiptsSelect = $('#saved-receipts');
+    const followUpTone = $('#follow-up-tone');
+    const followUpNotes = $('#follow-up-notes');
     const entryPanel = $('#entry-panel');
     const splitPanel = $('#split-panel');
     const form = $('#bill-form');
     const dinerFields = $('#diner-fields');
     const itemFields = $('#item-fields');
     const payerField = $('#payer');
+    const paidByMe = $('#paid-by-me');
+    const receiptDateField = $('#receipt-date');
     const entryStatus = $('#entry-status');
     const breakdown = $('#breakdown');
     const splitTotal = $('#split-total');
@@ -476,26 +556,42 @@
     const approve = $('#approve');
     const reviewStatus = $('#review-status');
     const storageStatus = $('#storage-status');
-    const drafts = $('#drafts');
-    const draftList = $('#draft-list');
-    const payments = $('#payments');
-    const paymentList = $('#payment-list');
-    const outstandingTotal = $('#outstanding-total');
-    const storageKey = 'plata:bill:v2';
+    const receiptKeyPrefix = 'plata:receipt:v3:';
+    const preferencesKey = 'plata:follow-up-preferences';
     const moneyFields = { subtotal: $('#subtotal'), tax: $('#tax'), tip: $('#tip'), total: $('#receipt-total') };
     const fileInput = $('#receipt-file');
     const uploadButton = $('#upload-receipt');
     const uploadStatus = $('#upload-status');
     const photoPreview = $('#receipt-preview');
+    const photoDialog = $('#photo-dialog');
+    const describeForm = $('#describe-split');
+    const descriptionInput = $('#split-description');
+    const describeButton = describeForm.querySelector('button');
+    const describeStatus = $('#describe-status');
+    const splitModes = $('#split-modes');
+    const guidedStart = $('#guided-start');
+    const describeStart = $('#describe-start');
+    const splitQuestion = $('#split-question');
+    const questionControls = $('#split-question-controls');
 
-    let savedBill = loadBill();
+    const savedBills = loadBills();
+    let savedBill = savedBills.at(-1) ?? null;
     let draft = savedBill ? structuredClone(savedBill.bill) : blankBill();
     let editingSaved = Boolean(savedBill);
     let approved = editingSaved;
+    let draftDirty = false;
     let currentSplit;
     let nextDinerNumber;
     let receiptUpload;
+    let draftPhoto;
     let photoUrl;
+    let photoRequest;
+    let splitRequest;
+    let splitProposed = false;
+    let splitMode;
+    let questionPlan;
+    let questionPlanRequest;
+    let questionPlanError;
 
     function localDate(daysAhead = 0) {
       const date = new Date();
@@ -515,36 +611,100 @@
       return { bill, payments, defaultFollowUp: legacy.defaultFollowUp };
     }
 
-    function loadBill() {
-      try {
-        const raw = localStorage.getItem(storageKey);
-        const legacy = raw === null ? localStorage.getItem('plata:wings-bill:v1') : null;
-        if (raw === null && legacy === null) return null;
-        const saved = raw === null ? migrateSample(JSON.parse(legacy)) : JSON.parse(raw);
-        const bill = saved?.bill;
-        if (!billError(bill) && isDate(saved.defaultFollowUp) && calculateSplit(bill).reconciled &&
-            bill.diners.every(({ id }) => {
-              const record = saved.payments?.[id];
-              return Array.isArray(record?.received) && (record.followUp === null || isDate(record.followUp)) &&
-                record.received.every(entry => Number.isSafeInteger(entry?.amount) && entry.amount > 0 && isDate(entry.followUp));
-            })) return saved;
-      } catch {
-        // Storage may be blocked or contain unreadable data.
-      }
-      storageStatus.textContent = 'Plata could not load the saved bill from this browser.';
-      return null;
+    function validSavedBill(saved) {
+      const bill = saved?.bill;
+      return !billError(bill) && isDate(saved.defaultFollowUp) && calculateSplit(bill).reconciled &&
+        bill.diners.every(({ id }) => {
+          const record = saved.payments?.[id];
+          return Array.isArray(record?.received) && (record.followUp === null || isDate(record.followUp)) &&
+            record.received.every(entry => Number.isSafeInteger(entry?.amount) && entry.amount > 0 &&
+              (entry.followUp === null || isDate(entry.followUp)));
+        });
     }
 
-    function saveBill() {
+    function loadBills() {
+      const records = [];
+      let skipped = false;
       try {
-        localStorage.setItem(storageKey, JSON.stringify(savedBill));
+        for (const key of Object.keys(localStorage)) {
+          if (!key.startsWith(receiptKeyPrefix)) continue;
+          try {
+            const saved = JSON.parse(localStorage.getItem(key));
+            if (saved?.id === key.slice(receiptKeyPrefix.length) && isDate(saved.savedOn) && validSavedBill(saved)) {
+              records.push(saved);
+            } else {
+              skipped = true;
+            }
+          } catch {
+            skipped = true;
+          }
+        }
+        if (!records.some(receipt => receipt.id === 'legacy-bill')) {
+          const raw = localStorage.getItem('plata:bill:v2');
+          const legacy = raw === null ? localStorage.getItem('plata:wings-bill:v1') : null;
+          if (raw !== null || legacy !== null) {
+            const saved = raw === null ? migrateSample(JSON.parse(legacy)) : JSON.parse(raw);
+            if (validSavedBill(saved)) {
+              const migrated = { ...saved, id: 'legacy-bill', savedOn: localDate() };
+              records.push(migrated);
+              localStorage.setItem(receiptKeyPrefix + migrated.id, JSON.stringify(migrated));
+            } else {
+              skipped = true;
+            }
+          }
+        }
+      } catch {
+        skipped = true;
+      }
+      if (skipped) storageStatus.textContent = 'Some saved receipts could not be loaded or migrated in this browser.';
+      return records.sort((a, b) => a.savedOn.localeCompare(b.savedOn));
+    }
+
+    function storeReceipt(receipt) {
+      const index = savedBills.findIndex(saved => saved.id === receipt.id);
+      if (index === -1) savedBills.push(receipt);
+      else savedBills[index] = receipt;
+      if (savedBill?.id === receipt.id) savedBill = receipt;
+    }
+
+    function saveBill(receipt = savedBill) {
+      receipt.revision = (receipt.revision ?? 0) + 1;
+      storeReceipt(receipt);
+      try {
+        localStorage.setItem(receiptKeyPrefix + receipt.id, JSON.stringify(receipt));
         storageStatus.textContent = '';
       } catch {
         storageStatus.textContent = 'Changes are only available until you leave this page. Browser storage could not be updated.';
       }
+      renderSavedReceipts();
+    }
+
+    function receiptLabel(receipt, missingDate = 'Date not recorded') {
+      const date = isDate(receipt.bill.receiptDate) ? receipt.bill.receiptDate : missingDate;
+      return receipt.bill.name.trim() + (date ? ' · ' + date : '');
+    }
+
+    function orderedReceipts() {
+      return [...savedBills].sort((a, b) =>
+        (b.bill.receiptDate || '').localeCompare(a.bill.receiptDate || '') || b.savedOn.localeCompare(a.savedOn)
+      );
+    }
+
+    function renderSavedReceipts() {
+      $('#receipt-shortcuts').hidden = !savedBills.length;
+      savedReceiptsSelect.replaceChildren(new Option('Choose a receipt', ''),
+        ...orderedReceipts().map(receipt => new Option(receiptLabel(receipt), receipt.id)));
+      savedReceiptsSelect.value = savedBill?.id ?? '';
+      $('#open-receipt').disabled = !savedReceiptsSelect.value;
+      renderPastReceipts();
     }
 
     function renderHeading() {
+      if (!owedPanel.hidden) {
+        $('#bill-heading').textContent = 'Who owes me';
+        $('#bill-detail').hidden = true;
+        return;
+      }
       $('#bill-heading').textContent = draft.name.trim() || 'Dinner split';
       const payerName = draft.diners.find(diner => diner.id === draft.payer)?.name.trim();
       const dinerCount = draft.diners.length;
@@ -553,29 +713,29 @@
       $('#bill-detail').hidden = !draft.name.trim() && !payerName;
     }
 
+    function dinerChoices(assigned, index) {
+      return draft.diners.map(({ id, name }, dinerIndex) => {
+        const label = document.createElement('label');
+        label.className = 'choice';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.value = id;
+        if (index !== undefined) checkbox.dataset.assign = index;
+        checkbox.checked = assigned.includes(id);
+        const caption = document.createElement('span');
+        caption.textContent = name.trim() || 'Diner ' + (dinerIndex + 1);
+        label.append(checkbox, caption);
+        return label;
+      });
+    }
+
     function renderDinerOptions() {
-      payerField.replaceChildren(...draft.diners.map(({ id, name }, index) => {
-        const option = document.createElement('option');
-        option.value = id;
-        option.textContent = name.trim() || 'Diner ' + (index + 1);
-        return option;
-      }));
+      const options = draft.diners.map(({ id, name }, index) => new Option(name.trim() || 'Diner ' + (index + 1), id));
+      payerField.replaceChildren(new Option('Select payer', ''), ...options);
       payerField.value = draft.payer;
       for (const [index, item] of draft.items.entries()) {
         const choices = itemFields.querySelector('[data-choices="' + index + '"]');
-        choices.replaceChildren(...draft.diners.map(({ id, name }, dinerIndex) => {
-          const label = document.createElement('label');
-          label.className = 'choice';
-          const checkbox = document.createElement('input');
-          checkbox.type = 'checkbox';
-          checkbox.value = id;
-          checkbox.dataset.assign = index;
-          checkbox.checked = item.assigned.includes(id);
-          const caption = document.createElement('span');
-          caption.textContent = name.trim() || 'Diner ' + (dinerIndex + 1);
-          label.append(checkbox, caption);
-          return label;
-        }));
+        choices.replaceChildren(...dinerChoices(item.assigned, index));
       }
     }
 
@@ -587,6 +747,14 @@
         '" aria-label="Remove diner ' + (index + 1) + '"' + (draft.diners.length === 1 ? ' disabled' : '') +
         '>Remove</button></div>'
       ).join('');
+    }
+
+    function addDraftDiner(name = '') {
+      const id = 'd' + nextDinerNumber++;
+      draft.diners.push({ id, name });
+      renderDinerFields();
+      renderDinerOptions();
+      return id;
     }
 
     function renderItemFields() {
@@ -622,6 +790,9 @@
       const nameMissing = imported && !draft.name.trim();
       $('#bill-name').setAttribute('aria-invalid', String(nameMissing));
       if (nameMissing) messages.push('Confirm the restaurant or bill name.');
+      $('#receipt-date-hint').textContent = imported && !isDate(draft.receiptDate)
+        ? 'The date could not be read. Enter it if you can see it on the receipt.'
+        : 'Use the date printed on the receipt.';
       const missingMoney = [];
       for (const [key, input] of Object.entries(moneyFields)) {
         const missing = imported && cents(draft[key]) === null;
@@ -668,14 +839,327 @@
 
     function entryMessage(error = '') {
       entryStatus.toggleAttribute('data-error', Boolean(error));
-      entryStatus.textContent = error || (savedBill && !editingSaved
-        ? 'Approving this bill replaces the saved bill in this browser.'
+      entryStatus.textContent = error || (editingSaved && !approved
+        ? 'Approve the changes to update this saved receipt.'
         : '');
     }
+
+    function setDescribeStatus(message, error = false) {
+      describeStatus.textContent = message;
+      describeStatus.toggleAttribute('data-error', error);
+      describeStatus.hidden = !message;
+    }
+
+    function cancelSplitRequest() {
+      if (!splitRequest) return;
+      splitRequest.abort();
+      splitRequest = null;
+      describeButton.disabled = false;
+      setDescribeStatus('');
+    }
+
+    function cancelQuestionPlan() {
+      questionPlanRequest?.abort();
+      questionPlanRequest = null;
+    }
+
+    function questionButton(label, action) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'secondary';
+      button.textContent = label;
+      button.addEventListener('click', action);
+      return button;
+    }
+
+    function focusNextQuestion() {
+      if (splitQuestion.hidden) form.querySelector('button[type="submit"]').focus();
+      else splitQuestion.focus();
+    }
+
+    function renderSplitAssist(selected = []) {
+      const eligible = !editingSaved && draft.receiptImported && draft.items.some(item => item.name.trim());
+      const guided = splitMode === 'guided';
+      splitModes.hidden = !eligible;
+      guidedStart.hidden = guided && Boolean(questionPlan || questionPlanRequest);
+      guidedStart.textContent = guided && questionPlanError ? 'Retry loading questions' : 'Start AI questions';
+      describeStart.hidden = splitMode === 'describe';
+      describeForm.hidden = !eligible || splitProposed || splitMode !== 'describe';
+      splitQuestion.hidden = true;
+      questionControls.replaceChildren();
+      if (!eligible) return;
+      if (guided) {
+        if (questionPlan) {
+          const question = nextPlannedQuestion();
+          setDescribeStatus(question ? '' : billError(draft) || 'Check the bill below, then select Review split.');
+          if (question) renderGuidedQuestion(question, selected);
+        } else {
+          setDescribeStatus(questionPlanError || 'Preparing your receipt questions…', Boolean(questionPlanError));
+        }
+        return;
+      }
+      if (!splitProposed) return;
+
+      const blank = draft.diners.find(diner => !diner.name.trim());
+      const index = draft.items.findIndex(item => !item.assigned.length);
+      if (!blank && draft.payer && index === -1) {
+        setDescribeStatus('Check the proposed split below, then select Review split.');
+        return;
+      }
+      splitQuestion.hidden = false;
+      setDescribeStatus('');
+      const title = $('#split-question-text');
+      if (blank) {
+        title.textContent = 'Who ate?';
+        questionControls.append(questionButton('Edit diners', () => $('#name-' + blank.id).focus()));
+        return;
+      }
+      if (!draft.payer) {
+        title.textContent = 'Who paid?';
+        const buttons = document.createElement('div');
+        buttons.className = 'editor-actions';
+        for (const { id, name } of draft.diners) {
+          buttons.append(questionButton(name.trim(), () => {
+            draft.payer = id;
+            payerField.value = id;
+            markEdited();
+            focusNextQuestion();
+          }));
+        }
+        questionControls.append(buttons);
+        return;
+      }
+
+      const item = draft.items[index];
+      const name = item.name.trim();
+      if (!name) {
+        title.textContent = 'What is receipt item ' + (index + 1) + '?';
+        questionControls.append(questionButton('Edit item name', () => $('#item-name-' + index).focus()));
+        return;
+      }
+      const price = cents(item.price);
+      const sameName = draft.items.filter(line => line.name.trim().toLowerCase() === name.toLowerCase());
+      const lineNumber = sameName.length > 1 ? ' · item ' + (index + 1) : '';
+      title.textContent = 'Who had ' + name + (price === null ? '' : ' (' + dollars(price) + ')') + lineNumber + '?';
+      questionControls.append(assignmentPicker(selected, ids => {
+        item.assigned = ids;
+        renderDinerOptions();
+        markEdited();
+        focusNextQuestion();
+      }));
+    }
+
+    function assignmentPicker(selected, onConfirm) {
+      const picker = document.createElement('div');
+      const hint = document.createElement('p');
+      hint.className = 'hint';
+      hint.textContent = 'Tap every diner who had this item.';
+      const choices = document.createElement('div');
+      choices.className = 'choices assignment-choices';
+      choices.append(...dinerChoices(selected));
+      const selectedIds = () => Array.from(choices.querySelectorAll('input:checked'), input => input.value);
+      const actions = document.createElement('div');
+      actions.className = 'editor-actions';
+      const confirm = questionButton('', () => onConfirm(selectedIds()));
+      const updateConfirm = () => {
+        const count = selectedIds().length;
+        confirm.disabled = count === 0;
+        confirm.textContent = count ? 'Assign to ' + count + (count === 1 ? ' diner' : ' diners') : 'Assign item';
+      };
+      choices.addEventListener('change', updateConfirm);
+      updateConfirm();
+      actions.append(confirm);
+
+      const addDiner = document.createElement('details');
+      addDiner.innerHTML = `<summary>Add another diner</summary>
+        <form class="editor-actions">
+          <div class="field"><label for="follow-up-diner-name">Diner name</label>
+            <input id="follow-up-diner-name" maxlength="80" required></div>
+          <button type="submit" class="secondary">Add diner</button>
+        </form>`;
+      const nameInput = addDiner.querySelector('input');
+      nameInput.addEventListener('input', () => nameInput.setCustomValidity(''));
+      addDiner.querySelector('form').addEventListener('submit', event => {
+        event.preventDefault();
+        const name = nameInput.value.trim().replace(/\s+/g, ' ');
+        if (!name || draft.diners.some(diner => diner.name.trim().replace(/\s+/g, ' ').toLowerCase() === name.toLowerCase())) {
+          nameInput.setCustomValidity(name ? 'Use a distinct name for this diner, such as a first name and last initial.' : 'Enter the diner’s name.');
+          nameInput.reportValidity();
+          return;
+        }
+        const id = addDraftDiner(name);
+        markEdited([...selectedIds(), id]);
+        questionControls.querySelector('input[value="' + id + '"]').focus();
+      });
+      picker.append(hint, choices, actions, addDiner);
+      return picker;
+    }
+
+    function answerGuidedQuestion(update) {
+      update();
+      cancelUpload();
+      approved = false;
+      draftDirty = true;
+      renderEditor();
+      focusNextQuestion();
+    }
+
+    function nextPlannedQuestion() {
+      const diners = new Set(draft.diners.filter(diner => diner.name.trim()).map(diner => diner.id));
+      return questionPlan.find(question => {
+        switch (question.kind) {
+          case 'diners': return !diners.size;
+          case 'payer': return diners.size && !diners.has(draft.payer);
+          case 'receipt_amount': return cents(draft[question.field]) === null;
+          case 'assignment': return diners.size && draft.items.includes(question.item) && question.item.name.trim() &&
+            !question.item.assigned.some(id => diners.has(id));
+        }
+        return false;
+      });
+    }
+
+    function renderGuidedQuestion(question, selected) {
+      splitQuestion.hidden = false;
+      const { item } = question;
+      const itemEdited = item && (item.name !== question.originalName || item.price !== question.originalPrice ||
+        item.quantity !== question.originalQuantity);
+      const itemPrice = item ? cents(item.price) : null;
+      const itemLabel = item ? item.name.trim() + (itemPrice === null ? '' : ' (' + dollars(itemPrice) + ')') : '';
+      $('#split-question-text').textContent = itemEdited || question.same_group_as
+        ? 'Who had ' + itemLabel + '?' : question.text;
+
+      if (question.kind === 'assignment' || question.kind === 'payer') {
+        const accept = ids => answerGuidedQuestion(() => {
+          if (question.kind === 'payer') draft.payer = ids[0];
+          else item.assigned = [...ids];
+        });
+        if (question.kind === 'payer') {
+          const actions = document.createElement('div');
+          actions.className = 'editor-actions';
+          for (const { id, name } of draft.diners) {
+            if (name.trim()) actions.append(questionButton(name.trim(), () => accept([id])));
+          }
+          questionControls.append(actions);
+          return;
+        }
+
+        const target = document.createElement('p');
+        target.className = 'hint';
+        target.textContent = 'Assign ' + itemLabel;
+        questionControls.append(target, assignmentPicker(selected, accept));
+        return;
+      }
+
+      const askingForNames = question.kind === 'diners';
+      const label = askingForNames ? 'Names, separated by commas' : moneyFields[question.field].labels[0].textContent;
+      const answer = document.createElement('form');
+      answer.innerHTML = `<div class="field"><label for="guided-answer"></label>
+        <input id="guided-answer" required></div>
+        <div class="editor-actions"><button type="submit">Continue</button></div>`;
+      answer.querySelector('label').textContent = label;
+      const input = answer.querySelector('input');
+      input.maxLength = askingForNames ? 3000 : 11;
+      if (!askingForNames) input.inputMode = 'decimal';
+      input.addEventListener('input', () => input.setCustomValidity(''));
+      answer.addEventListener('submit', event => {
+        event.preventDefault();
+        if (askingForNames) {
+          const names = input.value.split(',').map(name => name.trim().replace(/\s+/g, ' ')).filter(Boolean);
+          const uniqueNames = new Set(names.map(name => name.toLowerCase()));
+          if (!names.length || names.length > 60 || names.some(name => name.length > 80) || names.length !== uniqueNames.size) {
+            input.setCustomValidity('Enter up to 60 distinct names, separated by commas.');
+            input.reportValidity();
+            return;
+          }
+          answerGuidedQuestion(() => {
+            draft.diners = names.map(name => ({ id: 'd' + nextDinerNumber++, name }));
+            draft.payer = '';
+            for (const item of draft.items) item.assigned = [];
+          });
+        } else {
+          const amount = cents(input.value);
+          if (amount === null) {
+            input.setCustomValidity('Enter an amount in dollars with up to two decimal places.');
+            input.reportValidity();
+            return;
+          }
+          answerGuidedQuestion(() => { draft[question.field] = (amount / 100).toFixed(2); });
+        }
+      });
+      if (question.field === 'tip') {
+        answer.querySelector('.editor-actions').append(questionButton('No tip', () => {
+          answerGuidedQuestion(() => { draft.tip = '0.00'; });
+        }));
+      }
+      questionControls.append(answer);
+    }
+
+    async function prepareQuestionPlan() {
+      if (questionPlanRequest || questionPlan || !draft.receiptImported || !draft.items.some(item => item.name.trim())) return;
+      const diners = draft.diners.filter(diner => diner.name.trim());
+      const ids = new Set(diners.map(diner => diner.id));
+      const amounts = Object.fromEntries(Object.keys(moneyFields).map(field => {
+        const amount = cents(draft[field]);
+        return [field, amount === null ? null : (amount / 100).toFixed(2)];
+      }));
+      const lines = receiptLines().map((line, index) => ({
+        ...line, diner_ids: draft.items[index].assigned.filter(id => ids.has(id))
+      }));
+      const items = new Map(lines.map((line, index) => {
+        const item = draft.items[index];
+        return [line.line_id, { item, originalName: item.name, originalPrice: item.price, originalQuantity: item.quantity }];
+      }));
+      const controller = new AbortController();
+      questionPlanRequest = controller;
+      questionPlanError = '';
+      if (splitMode === 'guided') renderSplitAssist();
+      try {
+        const response = await fetch('/api/split/questions', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
+          body: JSON.stringify({
+            restaurant: draft.name, diners, payer_id: ids.has(draft.payer) ? draft.payer : null, amounts, lines
+          })
+        });
+        if (!response.headers.get('Content-Type')?.includes('application/json')) {
+          throw new Error('Restart Plata with python3 server.py to use AI questions.');
+        }
+        const result = await response.json();
+        if (questionPlanRequest !== controller) return;
+        if (!response.ok) throw new Error(result.error || 'Could not prepare questions.');
+        questionPlan = result.questions.map(question => ({ ...question, ...items.get(question.line_id) }));
+      } catch (error) {
+        if (questionPlanRequest === controller) questionPlanError = error.message || 'Could not prepare questions. Try again or finish in the receipt form.';
+      } finally {
+        if (questionPlanRequest === controller) {
+          questionPlanRequest = null;
+          if (splitMode === 'guided') {
+            renderSplitAssist();
+            if (questionPlan && !receiptsPanel.hidden && !entryPanel.hidden) focusNextQuestion();
+          }
+        }
+      }
+    }
+
+    guidedStart.addEventListener('click', () => {
+      cancelSplitRequest();
+      splitMode = 'guided';
+      renderSplitAssist();
+      if (questionPlan) focusNextQuestion();
+      else prepareQuestionPlan();
+    });
+    describeStart.addEventListener('click', () => {
+      cancelSplitRequest();
+      splitMode = 'describe';
+      setDescribeStatus('');
+      renderSplitAssist();
+      if (!describeForm.hidden) descriptionInput.focus();
+    });
 
     function renderEditor() {
       nextDinerNumber = Math.max(...draft.diners.map(({ id }) => Number(id.slice(1)))) + 1;
       $('#bill-name').value = draft.name;
+      receiptDateField.value = draft.receiptDate ?? '';
+      paidByMe.checked = draft.paidByMe !== false;
       for (const [key, field] of Object.entries(moneyFields)) field.value = draft[key] ?? '';
       $('#blank-bill').textContent = form.hidden ? 'Enter manually' : 'Start blank bill';
       renderDinerFields();
@@ -683,26 +1167,118 @@
       renderDinerOptions();
       renderHeading();
       renderReceiptChecks();
+      renderSplitAssist();
       entryMessage();
     }
 
-    function markEdited() {
+    function markEdited(selected) {
       cancelUpload();
+      cancelSplitRequest();
       approved = false;
+      draftDirty = true;
       renderHeading();
       renderReceiptChecks();
+      renderSplitAssist(selected);
       entryMessage();
     }
 
-    function replaceDraft(bill) {
+    function replaceDraft(bill, saved = null) {
+      cancelSplitRequest();
+      cancelQuestionPlan();
+      splitProposed = false;
+      splitMode = null;
+      questionPlan = null;
+      questionPlanError = '';
+      descriptionInput.value = '';
+      setDescribeStatus('');
       draft = bill;
-      editingSaved = false;
-      approved = false;
+      savedBill = saved;
+      editingSaved = Boolean(saved);
+      approved = editingSaved;
+      draftDirty = !saved && Boolean(bill.receiptImported);
       form.hidden = false;
       setPhoto(null);
       setUploadStatus('');
       renderEditor();
+      renderSavedReceipts();
     }
+
+    function applySplitProposal(proposal, lines) {
+      const diners = draft.diners.filter(diner => diner.name.trim());
+      const idsByName = new Map();
+      for (const { id, name } of diners) {
+        const key = name.trim().toLowerCase();
+        idsByName.set(key, idsByName.has(key) ? null : id);
+      }
+      for (const name of proposal.diners) {
+        const key = name.toLowerCase();
+        if (idsByName.has(key)) continue;
+        const id = 'd' + nextDinerNumber++;
+        diners.push({ id, name });
+        idsByName.set(key, id);
+      }
+      if (diners.length) draft.diners = diners;
+
+      const namedIds = new Set(diners.map(diner => diner.id));
+      if (!namedIds.has(draft.payer)) {
+        draft.payer = proposal.payer ? idsByName.get(proposal.payer.toLowerCase()) ?? '' : '';
+      }
+      const assignments = new Map(proposal.assignments.map(assignment => [assignment.line_id, assignment.diners]));
+      for (const [index, line] of lines.entries()) {
+        const item = draft.items[index];
+        const existing = item.assigned.filter(id => namedIds.has(id));
+        const proposed = assignments.get(line.line_id).map(name => idsByName.get(name.toLowerCase()));
+        item.assigned = existing.length ? existing : proposed.every(Boolean) ? proposed : [];
+      }
+      splitProposed = true;
+      approved = false;
+      draftDirty = true;
+      renderEditor();
+      focusNextQuestion();
+    }
+
+    function receiptLines() {
+      return draft.items.map((item, index) => {
+        const price = cents(item.price);
+        return {
+          line_id: String(index + 1), name: item.name.trim() || null,
+          quantity: validQuantity(item.quantity) ? item.quantity.trim() : null,
+          line_total: price === null ? null : (price / 100).toFixed(2)
+        };
+      });
+    }
+
+    descriptionInput.addEventListener('input', cancelSplitRequest);
+    describeForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      const description = descriptionInput.value.trim();
+      if (!description || describeForm.hidden || splitRequest) return;
+      const lines = receiptLines();
+      const controller = new AbortController();
+      splitRequest = controller;
+      describeButton.disabled = true;
+      setDescribeStatus('Reading your description…');
+      try {
+        const response = await fetch('/api/split/describe', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ description, lines }), signal: controller.signal
+        });
+        if (!response.headers.get('Content-Type')?.includes('application/json')) {
+          throw new Error('Start Plata with python3 server.py to suggest a split.');
+        }
+        const proposal = await response.json();
+        if (splitRequest !== controller) return;
+        if (!response.ok) throw new Error(proposal.error || 'Could not suggest a split.');
+        applySplitProposal(proposal, lines);
+      } catch (error) {
+        if (splitRequest === controller) setDescribeStatus(error.message || 'Could not suggest a split. Try again or assign items manually.', true);
+      } finally {
+        if (splitRequest === controller) {
+          splitRequest = null;
+          describeButton.disabled = false;
+        }
+      }
+    });
 
     function setUploadStatus(message, error = false) {
       uploadStatus.textContent = message;
@@ -711,6 +1287,7 @@
     }
 
     function setPhoto(file) {
+      draftPhoto = file;
       if (photoUrl) URL.revokeObjectURL(photoUrl);
       photoUrl = file ? URL.createObjectURL(file) : null;
       if (photoUrl) photoPreview.src = photoUrl;
@@ -728,21 +1305,28 @@
       setUploadStatus('');
     }
 
+    function receiptImageType(file) {
+      const extension = file.name.split('.').pop().toLowerCase();
+      const imageTypes = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+      const mediaType = file.type || imageTypes[extension];
+      return Object.values(imageTypes).includes(mediaType) && file.size > 0 && file.size <= 8 * 1024 * 1024
+        ? mediaType : null;
+    }
+
     uploadButton.addEventListener('click', () => fileInput.click());
     fileInput.addEventListener('change', async () => {
       const [file] = fileInput.files;
       fileInput.value = '';
       if (!file) return;
 
-      const extension = file.name.split('.').pop().toLowerCase();
-      const imageTypes = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
-      const mediaType = file.type || imageTypes[extension];
-      if (!Object.values(imageTypes).includes(mediaType) || !file.size || file.size > 8 * 1024 * 1024) {
+      const mediaType = receiptImageType(file);
+      if (!mediaType) {
         setUploadStatus('Choose a JPEG, PNG, or WebP photo under 8 MB.', true);
         return;
       }
 
       cancelUpload();
+      cancelSplitRequest();
       const controller = new AbortController();
       receiptUpload = controller;
       uploadButton.disabled = true;
@@ -761,10 +1345,11 @@
           throw new Error('This receipt uses ' + receipt.currency + '. Plata’s bill form uses USD.');
         }
         replaceDraft(billFromReceipt(receipt));
-        setPhoto(file);
+        setPhoto(file.slice(0, file.size, mediaType));
         setUploadStatus(receipt.items.length
-          ? 'Receipt loaded. Check the details against the photo, then add diners and assign items.'
+          ? 'Receipt loaded. Start AI questions, describe the split, or edit the bill below.'
           : 'No item lines were readable. Try a clearer photo or fill in the item details.');
+        if (receipt.items.length) prepareQuestionPlan();
       } catch (error) {
         if (receiptUpload === controller) setUploadStatus(error.message || 'Receipt upload failed. Try again or enter it manually.', true);
       } finally {
@@ -787,8 +1372,12 @@
         draft.items[assign].assigned = target.checked ? [...assigned, target.value] : assigned.filter(id => id !== target.value);
       } else if (target === payerField) {
         draft.payer = target.value;
+      } else if (target === paidByMe) {
+        draft.paidByMe = target.checked;
       } else if (target === $('#bill-name')) {
         draft.name = target.value;
+      } else if (target === receiptDateField) {
+        draft.receiptDate = isDate(target.value) ? target.value : '';
       } else {
         for (const [key, input] of Object.entries(moneyFields)) {
           if (target === input) draft[key] = target.value;
@@ -801,7 +1390,7 @@
       if (target.dataset.removeDiner !== undefined && draft.diners.length > 1) {
         const removed = target.dataset.removeDiner;
         draft.diners = draft.diners.filter(({ id }) => id !== removed);
-        if (draft.payer === removed) draft.payer = draft.diners[0].id;
+        if (draft.payer === removed) draft.payer = draft.receiptImported ? '' : draft.diners[0].id;
         for (const item of draft.items) item.assigned = item.assigned.filter(id => id !== removed);
         renderDinerFields();
         renderDinerOptions();
@@ -818,10 +1407,7 @@
     });
 
     $('#add-diner').addEventListener('click', () => {
-      const id = 'd' + nextDinerNumber++;
-      draft.diners.push({ id, name: '' });
-      renderDinerFields();
-      renderDinerOptions();
+      const id = addDraftDiner();
       $('#name-' + id).focus();
       markEdited();
     });
@@ -845,65 +1431,109 @@
     });
 
     function openPanel(tab, focus = false) {
-      const showSplit = tab === splitTab;
-      entryTab.setAttribute('aria-selected', String(!showSplit));
-      splitTab.setAttribute('aria-selected', String(showSplit));
-      entryTab.tabIndex = showSplit ? -1 : 0;
-      splitTab.tabIndex = showSplit ? 0 : -1;
-      entryPanel.hidden = showSplit;
-      splitPanel.hidden = !showSplit;
-      if (showSplit) {
-        cancelUpload();
-        renderSplit();
-      }
+      const showOwed = tab === owedTab;
+      entryTab.setAttribute('aria-selected', String(!showOwed));
+      owedTab.setAttribute('aria-selected', String(showOwed));
+      entryTab.tabIndex = showOwed ? -1 : 0;
+      owedTab.tabIndex = showOwed ? 0 : -1;
+      receiptsPanel.hidden = showOwed;
+      owedPanel.hidden = !showOwed;
+      renderHeading();
+      if (showOwed) renderOwed();
+      else if (!splitPanel.hidden) renderSplit();
       if (focus) tab.focus();
     }
 
+    function showReceiptEditor() {
+      splitPanel.hidden = true;
+      entryPanel.hidden = false;
+    }
+
+    function showReceiptReview() {
+      cancelUpload();
+      cancelSplitRequest();
+      entryPanel.hidden = true;
+      splitPanel.hidden = false;
+      renderSplit();
+    }
+
+    function canSwitchReceipt() {
+      return !draftDirty || window.confirm('Leave this receipt? Your unapproved changes will be lost.');
+    }
+
+    savedReceiptsSelect.addEventListener('change', () => { $('#open-receipt').disabled = !savedReceiptsSelect.value; });
+    $('#open-receipt').addEventListener('click', () => openSavedReceipt(savedReceiptsSelect.value));
+
+    function openSavedReceipt(id) {
+      const receipt = latestReceipt(id);
+      if (!receipt || !canSwitchReceipt()) return;
+      cancelUpload();
+      replaceDraft(structuredClone(receipt.bill), receipt);
+      showReceiptReview();
+      $('#edit-bill').focus();
+    }
+    $('#new-receipt').addEventListener('click', () => {
+      if (!canSwitchReceipt()) return;
+      cancelUpload();
+      replaceDraft(blankBill());
+      form.hidden = true;
+      $('#blank-bill').textContent = 'Enter manually';
+      showReceiptEditor();
+      uploadButton.focus();
+    });
+
     entryTab.addEventListener('click', () => openPanel(entryTab));
-    splitTab.addEventListener('click', () => openPanel(splitTab));
-    $('#edit-bill').addEventListener('click', () => openPanel(entryTab, true));
+    owedTab.addEventListener('click', () => openPanel(owedTab));
+    $('#edit-bill').addEventListener('click', () => {
+      showReceiptEditor();
+      $('#bill-name').focus();
+    });
     $('.tabs').addEventListener('keydown', event => {
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
       event.preventDefault();
-      const tab = event.key === 'Home' ? entryTab : event.key === 'End' ? splitTab :
-        event.target === entryTab ? splitTab : entryTab;
+      const tab = event.key === 'Home' ? entryTab : event.key === 'End' ? owedTab :
+        event.target === entryTab ? owedTab : entryTab;
       openPanel(tab, true);
     });
     form.addEventListener('submit', event => {
       event.preventDefault();
       const error = billError(draft);
       entryMessage(error);
-      if (!error) openPanel(splitTab, true);
+      if (!error) {
+        showReceiptReview();
+        $('#split-heading').setAttribute('tabindex', '-1');
+        $('#split-heading').focus();
+      }
     });
 
-    function renderReceipt(split) {
-      if (!split) {
-        $('#receipt').replaceChildren();
-        return;
-      }
+    function receiptMarkup(bill, split) {
       const line = (name, amount, total = false) =>
         '<div' + (total ? ' class="receipt-total"' : '') + '><dt>' + escapeHtml(name) +
         '</dt><dd>' + dollars(amount) + '</dd></div>';
-      const itemLines = draft.items.map(item => {
+      const itemLines = bill.items.map(item => {
         const label = validQuantity(item.quantity) && Number(item.quantity) !== 1
           ? item.quantity.trim() + ' × ' + item.name.trim() : item.name.trim();
         return line(label, cents(item.price));
       });
-      $('#receipt').innerHTML = itemLines.join('') +
-        line('Subtotal', cents(draft.subtotal) ?? split.subtotal) + line('Tax', cents(draft.tax)) + line('Tip', cents(draft.tip)) +
-        line('Receipt total', cents(draft.total), true);
+      return itemLines.join('') +
+        line('Subtotal', cents(bill.subtotal) ?? split.subtotal) + line('Tax', cents(bill.tax)) + line('Tip', cents(bill.tip)) +
+        line('Receipt total', cents(bill.total), true);
+    }
+
+    function splitRowsMarkup(bill, split) {
+      return split.rows.map(row => {
+        const payer = row.id === bill.payer ? ' <span class="payer">· Payer</span>' : '';
+        const cells = [row.food, row.tax, row.tip, row.total].map(amount => '<td>' + dollars(amount) + '</td>').join('');
+        return '<tr><th scope="row">' + escapeHtml(row.name) + payer + '</th>' + cells + '</tr>';
+      }).join('');
     }
 
     function renderSplit() {
       const error = billError(draft);
       currentSplit = error ? null : calculateSplit(draft);
-      renderReceipt(currentSplit);
-
-      breakdown.innerHTML = currentSplit?.rows.map(row => {
-        const payer = row.id === draft.payer ? ' <span class="payer">· Payer</span>' : '';
-        const cells = [row.food, row.tax, row.tip, row.total].map(amount => '<td>' + dollars(amount) + '</td>').join('');
-        return '<tr><th scope="row">' + escapeHtml(row.name) + payer + '</th>' + cells + '</tr>';
-      }).join('') ?? '';
+      $('#review-receipt-date').textContent = isDate(draft.receiptDate) ? draft.receiptDate : 'Date not recorded';
+      $('#receipt').innerHTML = currentSplit ? receiptMarkup(draft, currentSplit) : '';
+      breakdown.innerHTML = currentSplit ? splitRowsMarkup(draft, currentSplit) : '';
       splitTotal.textContent = currentSplit ? dollars(currentSplit.total) : '—';
       splitStatus.toggleAttribute('data-error', !currentSplit?.reconciled);
       splitStatus.textContent = error || (currentSplit.reconciled
@@ -914,25 +1544,122 @@
         splitStatus.textContent = 'The item lines add up to ' + dollars(currentSplit.subtotal) +
           ', but the receipt subtotal is ' + dollars(cents(draft.subtotal)) + '. Edit the bill to reconcile.';
       }
-      if (approved && currentSplit?.reconciled) {
-        renderApprovedSplit();
-        return;
-      }
-      drafts.hidden = true;
-      draftList.replaceChildren();
-      payments.hidden = true;
-      paymentList.replaceChildren();
-      approve.disabled = !currentSplit?.reconciled;
-      approve.textContent = 'Approve split';
-      reviewStatus.textContent = savedBill && !editingSaved ? 'Approval replaces the saved bill in this browser.' :
-        'Approve to save the bill and see payments and texts.';
+      approve.disabled = approved || !currentSplit?.reconciled;
+      approve.textContent = approved ? 'Split approved' : 'Approve split';
+      reviewStatus.textContent = approved
+        ? (draft.paidByMe === false ? 'Receipt saved.' : 'Receipt saved. Track payments on Who owes me.')
+        : 'Approve to save this receipt.';
     }
 
-    function friendBalances() {
-      return currentSplit.rows.filter(row => row.id !== draft.payer).map(({ id, name, total }) => {
-        const record = savedBill.payments[id];
+    function receiptBalances(receipt) {
+      const split = calculateSplit(receipt.bill);
+      return split.rows.filter(row => row.id !== receipt.bill.payer).map(({ id, name, total }) => {
+        const record = receipt.payments[id];
         const received = sum(record.received.map(entry => entry.amount));
         return { id, name, record, received, balance: Math.max(0, total - received), overpaid: Math.max(0, received - total) };
+      });
+    }
+
+    function latestReceipt(id) {
+      const local = savedBills.find(receipt => receipt.id === id);
+      try {
+        const stored = JSON.parse(localStorage.getItem(receiptKeyPrefix + id));
+        if (stored?.id === id && (stored.revision ?? 0) > (local?.revision ?? 0) && validSavedBill(stored)) return stored;
+      } catch {
+        // Use the in-memory receipt when browser storage is unavailable.
+      }
+      return local;
+    }
+
+    function withReceiptLock(id, update) {
+      return navigator.locks ? navigator.locks.request(receiptKeyPrefix + id, update) : Promise.resolve(update());
+    }
+
+    async function receiptPhoto(id, photo) {
+      const db = await new Promise((resolve, reject) => {
+        const open = indexedDB.open('plata-receipt-photos', 1);
+        open.onupgradeneeded = () => open.result.createObjectStore('photos');
+        open.onsuccess = () => resolve(open.result);
+        open.onerror = () => reject(open.error);
+      });
+      try {
+        return await new Promise((resolve, reject) => {
+          const transaction = db.transaction('photos', photo ? 'readwrite' : 'readonly');
+          const photos = transaction.objectStore('photos');
+          const request = photo ? photos.put(photo, id) : photos.get(id);
+          transaction.oncomplete = () => resolve(request.result);
+          transaction.onabort = () => reject(transaction.error);
+        });
+      } finally {
+        db.close();
+      }
+    }
+
+    async function attachReceiptPhoto(id, photo) {
+      try {
+        await withReceiptLock(id, async () => {
+          const receipt = latestReceipt(id);
+          if (!receipt || receipt.photoAttached) return;
+          await receiptPhoto(id, photo);
+          saveBill({ ...latestReceipt(id), photoAttached: true });
+        });
+      } catch {
+        storageStatus.textContent = 'The bill is saved. Chrome could not save the original receipt photo.';
+      }
+    }
+
+    async function viewReceiptPhoto(receipt) {
+      const request = Symbol();
+      photoRequest = request;
+      const status = photoDialog.querySelector('[role="status"]');
+      const image = photoDialog.querySelector('img');
+      status.textContent = 'Loading receipt photo…';
+      image.alt = 'Original receipt for ' + receipt.bill.name.trim();
+      photoDialog.showModal();
+      try {
+        const photo = await receiptPhoto(receipt.id);
+        if (photoRequest !== request || !photoDialog.open) return;
+        if (!(photo instanceof Blob)) throw new Error('Missing receipt photo');
+        image.src = URL.createObjectURL(photo);
+        image.hidden = false;
+        status.textContent = '';
+      } catch {
+        if (photoRequest === request) status.textContent = 'The original receipt photo could not be opened.';
+      }
+    }
+
+    photoDialog.addEventListener('close', () => {
+      photoRequest = null;
+      const image = photoDialog.querySelector('img');
+      if (image.hasAttribute('src')) URL.revokeObjectURL(image.src);
+      image.removeAttribute('src');
+      image.hidden = true;
+    });
+
+    function markReceiptPaid(friend, receipt) {
+      if (!friend.balance) return false;
+      friend.record.received.push({ amount: friend.balance, followUp: friend.record.followUp ?? receipt.defaultFollowUp });
+      friend.record.followUp = null;
+      return true;
+    }
+
+    function undoReceiptPayment(friend, receipt) {
+      const entry = friend.record.received.pop();
+      if (!entry) return false;
+      friend.record.followUp = entry.amount > friend.overpaid
+        ? friend.record.followUp ?? entry.followUp ?? receipt.defaultFollowUp : null;
+      return true;
+    }
+
+    function updateReceiptPayment(receiptId, dinerId, change) {
+      return withReceiptLock(receiptId, () => {
+        const existing = latestReceipt(receiptId);
+        if (!existing) return null;
+        const receipt = structuredClone(existing);
+        const friend = receiptBalances(receipt).find(row => row.id === dinerId);
+        if (!friend || !change(friend, receipt)) return null;
+        saveBill(receipt);
+        return receiptBalances(receipt).find(row => row.id === dinerId);
       });
     }
 
@@ -947,140 +1674,352 @@
       }
     }
 
-    function renderDrafts(balances, payerName) {
-      draftList.replaceChildren();
-      for (const { id, name, balance, received } of balances.filter(friend => friend.balance > 0)) {
-        const draftCard = document.createElement('div');
-        draftCard.className = 'draft';
-        const safeName = escapeHtml(name);
-        draftCard.innerHTML =
-          '<label for="draft-' + id + '">' + safeName + ' · ' + dollars(balance) + '</label>' +
-          '<textarea id="draft-' + id + '" rows="3" readonly></textarea><div class="copy-row">' +
-          '<button type="button" aria-label="Copy text for ' + safeName + '">Copy text</button>' +
-          '<span class="hint" role="status"></span></div>';
-        const message = draftCard.querySelector('textarea');
-        const details = received === 0 ? 'That covers your food, tax, and tip. ' : '';
-        message.value = 'Hey ' + name + '! Could you send me ' + dollars(balance) + ' for ' + draft.name.trim() +
-          '? ' + details + 'Thanks! — ' + payerName;
-        const feedback = draftCard.querySelector('[role="status"]');
-        draftCard.querySelector('button').addEventListener('click', () => copyText(message, feedback));
-        draftList.append(draftCard);
+    function owedGroups() {
+      const groups = new Map();
+      for (const receipt of orderedReceipts()) {
+        if (receipt.bill.paidByMe === false) continue;
+        for (const friend of receiptBalances(receipt)) {
+          if (!friend.balance && !friend.received) continue;
+          const key = friend.name.normalize().trim().replace(/\s+/g, ' ').toLowerCase();
+          if (!groups.has(key)) groups.set(key, { name: friend.name, rows: [], total: 0 });
+          const group = groups.get(key);
+          group.rows.push({ ...friend, receipt });
+          group.total += friend.balance;
+        }
       }
-      drafts.hidden = draftList.childElementCount === 0;
+      return [...groups.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+    }
+
+    function renderPastReceipts() {
+      const list = $('#past-receipts');
+      const expanded = new Set([...list.querySelectorAll('details[open]')].map(details => details.dataset.receipt));
+      list.replaceChildren();
+      for (const receipt of orderedReceipts()) {
+        const { bill } = receipt;
+        const name = bill.name.trim();
+        const card = document.createElement('article');
+        card.className = 'card owed-card past-receipt';
+        card.innerHTML = `<div class="payment-summary"><h3></h3><strong class="money"></strong></div>
+          <p class="hint"></p><details><summary>View full bill</summary></details>
+          <div class="payment-actions"></div>`;
+        card.querySelector('h3').textContent = name;
+        card.querySelector('strong').textContent = dollars(cents(bill.total));
+        card.querySelector('.hint').textContent = isDate(bill.receiptDate) ? bill.receiptDate : 'Date not recorded';
+
+        const details = card.querySelector('details');
+        details.dataset.receipt = receipt.id;
+        details.querySelector('summary').setAttribute('aria-label', 'View full bill for ' + name);
+        const showBill = () => {
+          if (!details.open || details.querySelector('dl')) return;
+          const split = calculateSplit(bill);
+          const amounts = document.createElement('dl');
+          amounts.className = 'receipt money';
+          amounts.innerHTML = receiptMarkup(bill, split);
+          const table = $('#split-panel table').cloneNode(true);
+          table.tBodies[0].removeAttribute('id');
+          table.tBodies[0].innerHTML = splitRowsMarkup(bill, split);
+          const splitTotal = table.querySelector('#split-total');
+          splitTotal.removeAttribute('id');
+          splitTotal.textContent = dollars(split.total);
+          details.append(amounts, table);
+        };
+        details.open = expanded.has(receipt.id);
+        showBill();
+        details.addEventListener('toggle', showBill);
+
+        const actions = card.querySelector('.payment-actions');
+        const edit = questionButton('Open bill', () => openSavedReceipt(receipt.id));
+        edit.setAttribute('aria-label', 'Open bill for ' + name);
+        if (receipt.photoAttached) {
+          const view = questionButton('View original receipt', () => viewReceiptPhoto(receipt));
+          view.setAttribute('aria-label', 'View original receipt for ' + name);
+          actions.append(view);
+        } else {
+          const input = document.createElement('input');
+          input.type = 'file';
+          input.accept = fileInput.accept;
+          input.hidden = true;
+          const attach = questionButton('Attach original receipt', () => input.click());
+          attach.setAttribute('aria-label', 'Attach original receipt for ' + name);
+          input.addEventListener('change', async () => {
+            const [file] = input.files;
+            input.value = '';
+            if (!file) return;
+            const mediaType = receiptImageType(file);
+            if (!mediaType) {
+              storageStatus.textContent = 'Choose a JPEG, PNG, or WebP photo under 8 MB.';
+              return;
+            }
+            attach.disabled = true;
+            await attachReceiptPhoto(receipt.id, file.slice(0, file.size, mediaType));
+            attach.disabled = false;
+          });
+          actions.append(attach, input);
+        }
+        actions.append(edit);
+        list.append(card);
+      }
+      $('#past-receipts-empty').hidden = Boolean(list.childElementCount);
+    }
+
+    function draftFollowUp(group, card) {
+      const compose = document.createElement('div');
+      compose.className = 'owed-draft';
+      compose.innerHTML = `<button type="button" class="secondary">Generate AI follow-up</button>
+        <div class="follow-up-message" hidden>
+          <textarea rows="5"></textarea>
+          <div class="copy-row"><button type="button">Copy message</button></div>
+        </div>
+        <p class="hint entry-message" role="status"></p>`;
+      const generate = compose.querySelector('button');
+      generate.setAttribute('aria-label', 'Generate AI follow-up for ' + group.name);
+      const message = compose.querySelector('textarea');
+      message.setAttribute('aria-label', 'Editable follow-up for ' + group.name);
+      const output = compose.querySelector('.follow-up-message');
+      const status = compose.querySelector('[role="status"]');
+      compose.querySelector('.copy-row button').addEventListener('click', () => copyText(message, status));
+      generate.addEventListener('click', async () => {
+        const receipts = group.rows.filter(row => row.balance > 0)
+          .map(row => ({ label: receiptLabel(row.receipt, ''), balance: row.balance }));
+        output.hidden = true;
+        generate.disabled = true;
+        status.textContent = 'Drafting follow-up…';
+        try {
+          const response = await fetch('/api/payments/follow-up', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: group.name, receipts, tone: followUpTone.value, notes: followUpNotes.value })
+          });
+          if (!response.headers.get('Content-Type')?.includes('application/json')) {
+            throw new Error('Restart Plata with python3 server.py to draft AI follow-ups.');
+          }
+          const result = await response.json();
+          if (!card.isConnected) return;
+          if (!response.ok) throw new Error(result.error || 'Could not generate the follow-up.');
+          message.value = result.message;
+          output.hidden = false;
+          status.textContent = 'Review and edit the message before copying.';
+          if (!owedPanel.hidden) message.focus();
+        } catch (error) {
+          status.textContent = error.message || 'Could not generate the follow-up.';
+        } finally {
+          generate.disabled = false;
+        }
+      });
+      return compose;
+    }
+
+    function receiptFollowUp(row, due) {
+      const details = document.createElement('details');
+      details.innerHTML = `<summary>Follow-up options</summary>
+        <div class="follow-up">
+          <label class="hint">Follow-up date <input type="date"></label>
+          <button type="button" class="secondary">Copy follow-up text</button>
+        </div>
+        <div class="follow-up-message" hidden>
+          <textarea rows="3" readonly></textarea>
+          <p class="hint" role="status"></p>
+        </div>`;
+      const label = row.name + ' on ' + row.receipt.bill.name;
+      const date = details.querySelector('input');
+      date.setAttribute('aria-label', 'Follow-up date for ' + label);
+      date.value = row.record.followUp ?? '';
+      date.addEventListener('change', async () => {
+        const selectedDate = date.value;
+        const updated = await updateReceiptPayment(row.receipt.id, row.id, (friend, receipt) => {
+          if (!friend.balance) return false;
+          friend.record.followUp = isDate(selectedDate) ? selectedDate : receipt.defaultFollowUp;
+          return true;
+        });
+        if (!updated || !date.isConnected) return;
+        date.value = updated.record.followUp;
+        due.dataset.followUp = date.value;
+        refreshReminders();
+      });
+
+      const copy = details.querySelector('button');
+      const output = details.querySelector('.follow-up-message');
+      const message = output.querySelector('textarea');
+      copy.setAttribute('aria-label', 'Copy follow-up text for ' + label);
+      message.setAttribute('aria-label', 'Follow-up text for ' + label);
+      copy.addEventListener('click', () => {
+        const { bill } = row.receipt;
+        const payer = bill.diners.find(diner => diner.id === bill.payer).name.trim();
+        message.value = `Hey ${row.name}! Quick reminder that you still owe ${dollars(row.balance)} for ${bill.name.trim()}. Could you send it when you get a chance? Thanks! — ${payer}`;
+        output.hidden = false;
+        return copyText(message, output.querySelector('[role="status"]'));
+      });
+      return details;
+    }
+
+    function renderOwed() {
+      const groups = owedGroups();
+      const total = sum(groups.map(group => group.total));
+      $('#owed-total').textContent = dollars(total);
+      $('#follow-up-preferences').hidden = total === 0;
+      const list = $('#owed-list');
+      list.replaceChildren();
+      if (!total) {
+        const empty = document.createElement('p');
+        empty.className = 'hint';
+        empty.textContent = 'No outstanding balances.';
+        list.append(empty);
+      }
+
+      for (const group of groups) {
+        const card = document.createElement('section');
+        card.className = 'card owed-card';
+        const title = document.createElement('div');
+        title.className = 'payment-summary';
+        const heading = document.createElement('h3');
+        heading.tabIndex = -1;
+        heading.textContent = group.name;
+        title.append(heading);
+        const balance = document.createElement('strong');
+        balance.className = 'money';
+        balance.textContent = group.total ? dollars(group.total) + ' owed' : 'Paid';
+        title.append(balance);
+        card.append(title);
+
+        const settled = document.createElement('details');
+        settled.innerHTML = '<summary>Paid receipts</summary>';
+        for (const row of group.rows) {
+          const line = document.createElement('div');
+          line.className = 'owed-receipt';
+          const label = document.createElement('p');
+          label.textContent = receiptLabel(row.receipt);
+          const balance = document.createElement('p');
+          balance.className = 'hint';
+          balance.textContent = row.balance ? dollars(row.balance) + ' outstanding' : dollars(row.received) + ' received';
+          if (row.overpaid) balance.textContent += ' · ' + dollars(row.overpaid) + ' overpaid';
+          const actions = document.createElement('div');
+          actions.className = 'payment-actions';
+          line.append(label, balance, actions);
+          const changePayment = async (button, change) => {
+            button.disabled = true;
+            await updateReceiptPayment(row.receipt.id, row.id, change);
+            renderOwed();
+            Array.from(list.querySelectorAll('h3')).find(heading => heading.textContent === group.name)?.focus();
+          };
+          if (row.balance) {
+            const mark = questionButton('Mark paid', () => changePayment(mark, markReceiptPaid));
+            mark.setAttribute('aria-label', 'Mark paid for ' + group.name + ' on ' + row.receipt.bill.name);
+            actions.append(mark);
+            const due = document.createElement('span');
+            due.className = 'hint reminder-due';
+            due.dataset.followUp = row.record.followUp ?? '';
+            due.textContent = ' · Follow-up due';
+            balance.append(due);
+            line.append(receiptFollowUp(row, due));
+          }
+          if (row.received) {
+            const undo = questionButton('Undo payment', () => changePayment(undo, undoReceiptPayment));
+            undo.setAttribute('aria-label', 'Undo payment for ' + group.name + ' on ' + row.receipt.bill.name);
+            actions.append(undo);
+          }
+          if (row.balance) card.append(line);
+          else settled.append(line);
+        }
+        if (settled.childElementCount > 1) card.append(settled);
+        if (group.total) card.append(draftFollowUp(group, card));
+        list.append(card);
+      }
+      refreshReminders();
     }
 
     function refreshReminders() {
       const today = localDate();
-      for (const reminder of paymentList.querySelectorAll('.reminder-due')) {
+      for (const reminder of document.querySelectorAll('.reminder-due')) {
         const { followUp } = reminder.dataset;
         reminder.hidden = !followUp || followUp > today;
       }
     }
 
-    function renderApprovedSplit() {
-      const balances = friendBalances();
-      const payerName = currentSplit.rows.find(row => row.id === draft.payer).name;
-      $('#outstanding-label').textContent = 'Total still owed to ' + payerName;
-      outstandingTotal.textContent = dollars(sum(balances.map(friend => friend.balance)));
-      paymentList.replaceChildren();
-      for (const { id, name, record, received, balance, overpaid } of balances) {
-        const safeName = escapeHtml(name);
-        const payment = document.createElement('section');
-        payment.className = 'payment';
-        payment.setAttribute('aria-labelledby', `payment-${id}`);
-        payment.innerHTML = `
-          <div class="payment-summary">
-            <h3 id="payment-${id}">${safeName}</h3>
-            <strong class="money">${dollars(balance)} owed</strong>
-          </div>
-          <p class="hint"><span class="payment-state" ${balance === 0 ? 'data-paid' : ''}>${balance === 0 ? 'Paid' : 'Unpaid'}</span>
-            · ${dollars(received)} received${overpaid ? ` · ${dollars(overpaid)} overpaid` : ''}</p>
-          <div class="payment-actions">
-            <button type="button" id="mark-${id}" aria-label="Mark paid for ${safeName}" ${balance === 0 ? 'hidden' : ''}>Mark paid</button>
-            <button type="button" id="undo-${id}" aria-label="Undo last payment for ${safeName}" ${received === 0 ? 'hidden' : ''}>Undo</button>
-          </div>
-          <div class="follow-up" ${balance === 0 ? 'hidden' : ''}>
-            <label class="hint" for="follow-up-${id}">Follow-up date</label>
-            <input type="date" id="follow-up-${id}" aria-label="Follow-up date for ${safeName}">
-            <span class="hint reminder-due" role="status" hidden>Follow-up due</span>
-            <button type="button" class="copy-follow-up" aria-label="Copy follow-up text for ${safeName}">Copy follow-up text</button>
-          </div>
-          <div class="follow-up-message" hidden>
-            <textarea rows="3" readonly aria-label="Follow-up text for ${safeName}"></textarea>
-            <p class="hint" role="status"></p>
-          </div>
-        `;
-
-        payment.querySelector(`#mark-${id}`).addEventListener('click', () => {
-          record.received.push({ amount: balance, followUp: record.followUp });
-          record.followUp = null;
-          saveBill();
-          renderApprovedSplit();
-          document.querySelector(`#undo-${id}`).focus();
-        });
-        payment.querySelector(`#undo-${id}`).addEventListener('click', () => {
-          const entry = record.received.pop();
-          const stillOwes = entry.amount > overpaid;
-          record.followUp = stillOwes ? record.followUp ?? entry.followUp : null;
-          saveBill();
-          renderApprovedSplit();
-          document.querySelector(`#${stillOwes ? 'mark' : 'undo'}-${id}`).focus();
-        });
-
-        const date = payment.querySelector('input');
-        const due = payment.querySelector('.reminder-due');
-        date.value = record.followUp ?? '';
-        due.dataset.followUp = date.value;
-        date.addEventListener('change', () => {
-          date.value = isDate(date.value) ? date.value : savedBill.defaultFollowUp;
-          record.followUp = date.value;
-          due.dataset.followUp = date.value;
-          refreshReminders();
-          saveBill();
-        });
-
-        const followUp = payment.querySelector('.follow-up-message');
-        payment.querySelector('.copy-follow-up').addEventListener('click', () => {
-          const message = followUp.querySelector('textarea');
-          message.value = `Hey ${name}! Quick reminder that you still owe ${dollars(balance)} for ${draft.name.trim()}. Could you send it when you get a chance? Thanks! — ${payerName}`;
-          followUp.hidden = false;
-          return copyText(message, followUp.querySelector('[role="status"]'));
-        });
-        paymentList.append(payment);
-      }
-
-      payments.hidden = false;
-      refreshReminders();
-      renderDrafts(balances, payerName);
-      approve.textContent = 'Split approved';
+    approve.addEventListener('click', async () => {
+      if (!currentSplit?.reconciled || approved || approve.disabled) return;
+      const sourceDraft = draft;
+      const photo = draftPhoto;
+      const bill = structuredClone(draft);
+      const receiptId = editingSaved ? savedBill.id : crypto.randomUUID();
       approve.disabled = true;
-      reviewStatus.textContent = 'Track payments and copy texts below.';
-    }
-
-    approve.addEventListener('click', () => {
-      if (!currentSplit?.reconciled || approved) return;
-      const previousPayments = editingSaved ? savedBill.payments : {};
-      savedBill = {
-        bill: structuredClone(draft),
-        defaultFollowUp: localDate(2),
-        payments: Object.fromEntries(draft.diners.map(({ id }) =>
-          [id, previousPayments[id] ?? { received: [], followUp: null }]
-        ))
-      };
-      savedBill.payments[draft.payer].followUp = null;
-      for (const { record, balance } of friendBalances()) {
-        record.followUp = balance > 0 ? record.followUp ?? savedBill.defaultFollowUp : null;
-      }
+      const receipt = await withReceiptLock(receiptId, () => {
+        if (draft !== sourceDraft || splitPanel.hidden) return null;
+        const previous = latestReceipt(receiptId);
+        const next = {
+          id: receiptId,
+          savedOn: previous?.savedOn ?? localDate(),
+          revision: previous?.revision ?? 0,
+          photoAttached: previous?.photoAttached ?? false,
+          bill,
+          defaultFollowUp: previous?.defaultFollowUp ?? localDate(2),
+          payments: Object.fromEntries(bill.diners.map(({ id }) =>
+            [id, structuredClone(previous?.payments[id] ?? { received: [], followUp: null })]
+          ))
+        };
+        next.payments[bill.payer].followUp = null;
+        for (const { record, balance } of receiptBalances(next)) {
+          record.followUp = balance > 0 ? record.followUp ?? next.defaultFollowUp : null;
+        }
+        saveBill(next);
+        return next;
+      });
+      if (!receipt) return;
+      if (photo) void attachReceiptPhoto(receipt.id, photo);
+      if (draft !== sourceDraft) return;
+      savedBill = receipt;
       approved = true;
       editingSaved = true;
+      draftDirty = false;
+      setDescribeStatus('');
+      renderSplitAssist();
       entryMessage();
-      saveBill();
-      renderApprovedSplit();
+      renderSavedReceipts();
+      renderSplit();
+      if (!owedPanel.hidden) renderOwed();
+    });
+
+    try {
+      const preferences = JSON.parse(localStorage.getItem(preferencesKey));
+      if (['Friendly', 'Brief', 'Direct'].includes(preferences?.tone)) followUpTone.value = preferences.tone;
+      if (typeof preferences?.notes === 'string') followUpNotes.value = preferences.notes.slice(0, 300);
+    } catch {
+      // The preferences are still editable when storage is unavailable.
+    }
+    for (const field of [followUpTone, followUpNotes]) {
+      field.addEventListener('change', () => {
+        try {
+          localStorage.setItem(preferencesKey, JSON.stringify({ tone: followUpTone.value, notes: followUpNotes.value }));
+        } catch {
+          // Keep the current preferences in the form.
+        }
+      });
+    }
+
+    window.addEventListener('storage', event => {
+      if (!event.key?.startsWith(receiptKeyPrefix) || !event.newValue) return;
+      let receipt;
+      try {
+        receipt = JSON.parse(event.newValue);
+        if (event.key !== receiptKeyPrefix + receipt?.id || !isDate(receipt.savedOn) || !validSavedBill(receipt)) return;
+        const previous = savedBills.find(saved => saved.id === receipt.id);
+        if (previous && (previous.revision ?? 0) >= (receipt.revision ?? 0)) return;
+      } catch {
+        return;
+      }
+      const isCurrent = savedBill?.id === receipt.id;
+      storeReceipt(receipt);
+      renderSavedReceipts();
+      if (isCurrent && approved) {
+        draft = structuredClone(receipt.bill);
+        renderEditor();
+        if (!splitPanel.hidden) renderSplit();
+      }
+      if (!owedPanel.hidden) renderOwed();
     });
 
     form.hidden = !approved;
     renderEditor();
-    openPanel(approved ? splitTab : entryTab);
+    renderSavedReceipts();
+    if (approved) showReceiptReview();
     window.addEventListener('pageshow', refreshReminders);
     document.addEventListener('visibilitychange', refreshReminders);
   </script>
