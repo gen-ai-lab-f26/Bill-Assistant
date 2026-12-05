@@ -5,6 +5,7 @@ import base64
 import json
 import os
 import re
+import socket
 import ssl
 import sys
 from datetime import date
@@ -462,11 +463,24 @@ def image_type(photo):
     return None
 
 
+def lan_address():
+    """Return this computer's address on the local network, or None if it has none."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+        try:
+            # Connecting a UDP socket sends nothing; it only picks the outgoing interface.
+            probe.connect(("192.0.2.1", 80))
+            address = probe.getsockname()[0]
+        except OSError:
+            return None
+    return None if address.startswith("127.") else address
+
+
 class PlataServer(ThreadingHTTPServer):
-    def __init__(self, port, api_key, model):
-        super().__init__(("127.0.0.1", port), PlataHandler)
+    def __init__(self, port, api_key, model, lan_ip=None):
+        super().__init__(("0.0.0.0" if lan_ip else "127.0.0.1", port), PlataHandler)
         self.api_key = api_key
         self.model = model
+        self.lan_ip = lan_ip
 
 
 class PlataHandler(BaseHTTPRequestHandler):
@@ -487,7 +501,10 @@ class PlataHandler(BaseHTTPRequestHandler):
         port = self.server.server_port
         host = self.headers.get("Host")
         origin = self.headers.get("Origin")
-        return host in (f"127.0.0.1:{port}", f"localhost:{port}") and origin in (None, f"http://{host}")
+        hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        if self.server.lan_ip:
+            hosts.add(f"{self.server.lan_ip}:{port}")
+        return host in hosts and origin in (None, f"http://{host}")
 
     def do_GET(self):
         if not self.local_request():
@@ -551,10 +568,23 @@ class PlataHandler(BaseHTTPRequestHandler):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument(
+        "--lan", action="store_true",
+        help="also accept phones and other devices on the same Wi-Fi network (for testing)",
+    )
     args = parser.parse_args()
     key, model = read_config()
-    with PlataServer(args.port, key, model) as server:
+    lan_ip = None
+    if args.lan:
+        lan_ip = lan_address()
+        if not lan_ip:
+            sys.exit("Could not find this computer's Wi-Fi address. Connect to a network and try again.")
+    with PlataServer(args.port, key, model, lan_ip) as server:
         print(f"Plata is ready at http://127.0.0.1:{server.server_port}/", flush=True)
+        if lan_ip:
+            print(f"On a phone on the same Wi-Fi, open http://{lan_ip}:{server.server_port}/", flush=True)
+            print("Anyone on this network can use Plata, including receipt uploads billed to your key."
+                  " Stop the server (Ctrl+C) when you finish testing.", flush=True)
         if not key or key == "sk-or-v1-replace-with-your-key":
             print("Manual entry is ready. Set OPENROUTER_API_KEY in .env to enable receipt uploads.", flush=True)
         try:

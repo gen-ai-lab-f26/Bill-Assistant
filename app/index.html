@@ -3,19 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#38222e">
+  <meta name="theme-color" content="#fafafa">
   <title>Plata | Dinner split</title>
   <style>
     :root {
       color-scheme: light;
       font-family: system-ui, sans-serif;
-      color: #30242c;
-      background: #f8f5f1;
-      --muted: #6b5b64;
-      --line: #e9e0e4;
-      --accent: #732b4b;
-      --pale: #faf0f4;
-      --green: #245c43;
+      color: #1c1c1e;
+      background: #fafafa;
+      --muted: #6b6b70;
+      --line: #ececee;
+      --accent: #1c1c1e;
+      --pale: #f2f2f4;
+      --green: #1f6b45;
     }
 
     * { box-sizing: border-box; }
@@ -24,18 +24,14 @@
     h1, h2, p, dl, dd { margin: 0; }
     button, textarea { font: inherit; }
     button { cursor: pointer; }
-    :focus-visible { outline: 3px solid #9d476e; outline-offset: 3px; }
+    :focus-visible { outline: 3px solid #6b6b70; outline-offset: 3px; }
     .wrap { width: min(64rem, calc(100% - 2rem)); margin-inline: auto; }
 
-    header {
-      background: #38222e;
-      color: #fff8f5;
-      padding-block: 1rem 2.25rem;
-    }
+    header { padding-block: 1.5rem .5rem; }
 
-    .brand { font: 1.7rem Georgia, serif; letter-spacing: -.045em; }
-    h1 { margin-top: 1rem; font: 400 clamp(2.5rem, 7vw, 3.9rem)/1.05 Georgia, serif; }
-    header p { margin-top: .55rem; color: #e8cfd9; }
+    .brand { font-size: .95rem; font-weight: 700; letter-spacing: .02em; color: var(--muted); }
+    h1 { margin-top: .6rem; font-size: clamp(1.75rem, 5vw, 2.4rem); font-weight: 650; line-height: 1.1; letter-spacing: -.02em; }
+    header p { margin-top: .4rem; color: var(--muted); }
 
     main { padding-block: 1.25rem 3rem; }
     .review-grid {
@@ -59,7 +55,7 @@
       width: 100%;
       min-height: 44px;
       padding: .45rem .55rem;
-      border: 1px solid #d8c9d0;
+      border: 1px solid #dcdcdf;
       border-radius: .55rem;
       background: white;
       color: inherit;
@@ -99,7 +95,7 @@
       padding: 1.4rem;
       background: white;
       border: 1px solid var(--line);
-      border-radius: 1rem;
+      border-radius: .75rem;
     }
 
     h2 { font-size: 1.25rem; }
@@ -115,7 +111,7 @@
     }
     .receipt dt { white-space: normal; }
     .receipt .receipt-total {
-      border-top: 1px dashed #d6c8cf;
+      border-top: 1px dashed var(--line);
       margin-top: .35rem;
       padding-top: .85rem;
       font-weight: 700;
@@ -136,7 +132,7 @@
       border-radius: .6rem;
       cursor: pointer;
     }
-    .choice:has(:checked) { background: var(--pale); border-color: #c086a0; color: var(--accent); }
+    .choice:has(:checked) { background: var(--pale); border-color: var(--accent); color: var(--accent); }
     .choice input { flex: 0 0 1rem; height: 1rem; margin: 0; accent-color: var(--accent); }
     .assignment-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); }
     .assignment-choices .choice { min-height: 52px; justify-content: flex-start; gap: .55rem; padding-inline: .75rem; }
@@ -156,7 +152,7 @@
       margin: .55rem 0 1rem;
       padding: .65rem .75rem;
       border-radius: .55rem;
-      background: #edf5ef;
+      background: #eef6f1;
       color: var(--green);
       font-size: .9rem;
       font-weight: 600;
@@ -172,8 +168,8 @@
       color: white;
       font-weight: 650;
     }
-    button:hover:not(:disabled) { background: #522037; }
-    button:disabled { background: #f0e9ed; border-color: var(--line); color: #68575f; cursor: default; }
+    button:hover:not(:disabled) { background: #3a3a3c; }
+    button:disabled { background: #f1f1f2; border-color: var(--line); color: #6b6b70; cursor: default; }
 
     .payment-total {
       display: flex;
@@ -194,7 +190,7 @@
       max-width: 100%;
       min-height: 44px;
       padding: .45rem;
-      border: 1px solid #d8c9d0;
+      border: 1px solid #dcdcdf;
       border-radius: .55rem;
       background: white;
       color: inherit;
@@ -209,10 +205,10 @@
       min-height: 5rem;
       padding: .65rem;
       resize: vertical;
-      border: 1px solid #d8c9d0;
+      border: 1px solid #dcdcdf;
       border-radius: .55rem;
       color: inherit;
-      background: #fcf9fb;
+      background: white;
       line-height: 1.4;
     }
     .copy-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-top: .45rem; }
@@ -227,7 +223,7 @@
     .past-receipt .hint { margin-top: .3rem; }
     .past-receipt table { margin-bottom: .65rem; }
     .photo-dialog { max-width: min(44rem, calc(100% - 1.25rem)); color: inherit; }
-    .photo-dialog::backdrop { background: rgb(48 36 44 / .65); }
+    .photo-dialog::backdrop { background: rgb(28 28 30 / .55); }
     .photo-dialog img { display: block; max-width: 100%; max-height: 70dvh; margin-top: .75rem; object-fit: contain; }
     .photo-dialog form { margin-top: .75rem; }
     .owed-receipt details { margin-top: .5rem; }

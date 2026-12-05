@@ -72,3 +72,11 @@ Use Python 3.12 or later. The local server uses the Python standard library.
 **Upload receipt** sends the selected photo to OpenRouter for extraction. Compare the editable fields with the photo before assigning items. A missing tip is left blank for you to confirm. Approval saves the bill data in the current browser. The local server keeps the key in `.env` and handles the photo in memory.
 
 If port 8000 is occupied, run `python3 server.py --port 8001` and open [Plata on port 8001](http://127.0.0.1:8001/). Each port has its own browser storage.
+
+### Testing on a phone
+
+Run `python3 server.py --lan` with your laptop and phone on the same Wi-Fi. The server prints a second address, such as `http://192.168.1.20:8000/`. Open that address on the phone. While `--lan` is on, anyone on the network can use Plata, including receipt uploads billed to your OpenRouter key, so stop the server with Ctrl+C when you finish. Some campus and public networks block devices from reaching each other; a phone hotspot works instead. The phone has its own browser storage, separate from the laptop's.
+
+### Checking the split math
+
+Run `node tests/check_split.mjs` (Node 18 or later). It runs the five fixtures from `TEST_LOG.md` against the app's own split functions and prints PASS or FAIL for each. It checks the arithmetic only, not receipt reading or the AI's questions.

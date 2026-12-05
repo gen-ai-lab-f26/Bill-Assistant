@@ -19,7 +19,9 @@ For anyone who covers the group dinner and has to collect money afterward: snap 
 
 ## See it work
 
-![Replace demo.png with a screenshot or GIF of your product running on a real case](demo.png)
+![Plata splitting the sample shared-wings dinner: A, B and C owe $23.40, D and E owe $15.60, matching the $101.40 receipt](demo.png)
+
+*Screenshot of the built-in sample bill, not a real dinner. [Replace with a real case after testing.]*
 
 [Watch our 90-second demo video](https://example.com) (add the link before December 8)
 
