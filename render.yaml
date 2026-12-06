@@ -1,0 +1,20 @@
+# Tells Render (render.com) how to run Plata on its free plan.
+# In Render: New > Blueprint > pick this repo. Render asks for the two secrets below.
+services:
+  - type: web
+    name: plata
+    runtime: python
+    plan: free
+    # Plata uses only the Python standard library, so there is nothing to install.
+    buildCommand: python3 --version
+    startCommand: python3 server.py --public
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: PLATA_ACCESS_CODE
+        sync: false
+      - key: PLATA_DAILY_LIMIT
+        value: "100"

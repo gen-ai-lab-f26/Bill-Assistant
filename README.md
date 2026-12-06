@@ -4,7 +4,7 @@
 
 - **Team:** Jamie Stuart & William Geiger
 - **Product Page:** `https://gen-ai-lab-f26.github.io/Bill-Assistant/`
-- **Live app or demo:** [None hosted yet. It runs locally, see Running it below.]
+- **Live app or demo:** [Not hosted yet. See Put it online below; add the Render link here once it's live.]
 
 ## Start here
 
@@ -98,3 +98,17 @@ The round button in the corner opens a chat. Ask about your bills, balances or p
 Run `node tests/check_split.mjs` (Node 18 or later). It runs the five fixtures from `TEST_LOG.md` against the app's own split functions and prints PASS or FAIL for each. It checks the arithmetic only, not receipt reading or the AI's questions.
 
 Run `python3 tests/check_assistant.py` to check that the chat assistant's server code rejects malformed requests and drops proposed changes that don't match real data. It needs no API key and makes no network calls.
+
+Run `python3 tests/check_server.py` to check online mode: the access code, the brute-force pause, the daily AI limit and the origin checks. It starts the server in memory, needs no API key and makes no network calls.
+
+## Put it online (Render, free)
+
+`render.yaml` sets up a free Render web service that runs `python3 server.py --public`. Online mode needs an access code: without the right code nobody can use AI features, and after 10 wrong codes in 10 minutes a device is paused. AI calls are capped per day (`PLATA_DAILY_LIMIT`, 100 by default). Bills, profiles and receipts stay in each person's own browser; the server stores nothing.
+
+1. At [OpenRouter keys](https://openrouter.ai/keys), set a credit limit on your key (for example $5), so a leaked link can't run up a bill.
+2. Sign up at [Render](https://render.com/) with GitHub, choose **New → Blueprint**, and pick this repo. If the repo belongs to an organization, an admin may have to approve Render's access.
+3. Render asks for two values. Paste your OpenRouter key into `OPENROUTER_API_KEY` and choose an access code of at least 6 characters for `PLATA_ACCESS_CODE`. Then deploy.
+4. Open the `https://plata-….onrender.com` link Render shows, enter the code, and try a receipt.
+5. Send testers the link and the code privately. Don't post the code in this repo or on the Product Page.
+
+The free plan sleeps after 15 minutes without visits, so the first visit after a break takes about a minute. Each push to `main` redeploys automatically. On the HTTPS link, phones can get payment-request notifications.

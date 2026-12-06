@@ -465,12 +465,38 @@
       .tabs button { padding-inline: .8rem; }
     }
 
+    /* Access code gate (only when the server asks for one) */
+    .access-gate {
+      position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 1rem;
+      background: rgb(230 233 238 / .55);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      backdrop-filter: blur(24px) saturate(160%);
+    }
+    .access-gate[hidden] { display: none; }
+    .access-card { width: min(24rem, 100%); display: grid; gap: .85rem; padding: 1.6rem; }
+    .access-card button { width: 100%; }
+    .access-brand .brand-mark { width: 3.25rem; height: 3.25rem; }
+    #access-status[data-error] { color: #b42318; }
+
     @media (prefers-reduced-motion: reduce) {
       .brand-mark, button { transition: none; }
     }
   </style>
 </head>
 <body>
+  <div class="access-gate" id="access-gate" hidden>
+    <form class="card access-card" id="access-form" novalidate>
+      <div class="brand access-brand" id="access-brand"></div>
+      <h2 id="access-title">Enter access code</h2>
+      <p class="hint">This test version of Plata is invite-only. Ask the person who sent you the link for the code.</p>
+      <div class="field">
+        <label for="access-code">Access code</label>
+        <input id="access-code" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100">
+      </div>
+      <p class="hint entry-message" id="access-status" role="status"></p>
+      <button type="submit">Continue</button>
+    </form>
+  </div>
   <header>
     <div class="wrap">
       <div class="brand">
@@ -1442,7 +1468,7 @@
       questionPlanError = '';
       if (splitMode === 'guided') renderSplitAssist();
       try {
-        const response = await fetch('/api/split/questions', {
+        const response = await apiFetch('/api/split/questions', {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
           body: JSON.stringify({
             restaurant: draft.name, diners, payer_id: ids.has(draft.payer) ? draft.payer : null, amounts, lines
@@ -1588,7 +1614,7 @@
       describeButton.disabled = true;
       setDescribeStatus('Reading your description…');
       try {
-        const response = await fetch('/api/split/describe', {
+        const response = await apiFetch('/api/split/describe', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ description, lines }), signal: controller.signal
         });
@@ -1669,7 +1695,7 @@
       setUploadBusy(true);
       setUploadStatus('Reading receipt…');
       try {
-        const response = await fetch('/api/receipts/extract', {
+        const response = await apiFetch('/api/receipts/extract', {
           method: 'POST', headers: { 'Content-Type': mediaType }, body: file, signal: controller.signal
         });
         if (!response.headers.get('Content-Type')?.includes('application/json')) {
@@ -2128,7 +2154,7 @@
         generate.disabled = true;
         status.textContent = 'Drafting follow-up…';
         try {
-          const response = await fetch('/api/payments/follow-up', {
+          const response = await apiFetch('/api/payments/follow-up', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name: group.name, receipts, tone: followUpTone.value, notes: followUpNotes.value })
           });
@@ -2369,6 +2395,71 @@
       if (!owedPanel.hidden) renderOwed();
       renderRequests();
       scheduleRequests();
+    });
+
+    // ---------- Access code (only when Plata is hosted online) ----------
+    const accessKey = 'plata:access-code';
+    let accessCode = '';
+    try {
+      accessCode = localStorage.getItem(accessKey) ?? '';
+    } catch {
+      // Without storage the code is asked for again on each visit.
+    }
+
+    async function apiFetch(url, options = {}) {
+      const headers = { ...(options.headers ?? {}) };
+      if (accessCode) headers['X-Plata-Code'] = accessCode;
+      const response = await fetch(url, { ...options, headers });
+      if (response.status === 401) showAccessGate('Enter the access code to use the AI features.');
+      return response;
+    }
+
+    function showAccessGate(message = '') {
+      const gate = $('#access-gate');
+      if (!$('#access-brand').childElementCount) $('#access-brand').innerHTML = $('header .brand').innerHTML;
+      const status = $('#access-status');
+      status.textContent = message;
+      status.toggleAttribute('data-error', Boolean(message));
+      gate.hidden = false;
+      $('#access-code').focus();
+    }
+
+    async function checkAccess(code) {
+      try {
+        const response = await fetch('/api/status', { headers: code ? { 'X-Plata-Code': code } : {} });
+        if (!response.headers.get('Content-Type')?.includes('application/json')) return { code_required: false, code_ok: true };
+        const result = await response.json();
+        if (!response.ok) return { code_required: true, code_ok: false, error: result.error };
+        return result;
+      } catch {
+        return { code_required: false, code_ok: true };
+      }
+    }
+
+    $('#access-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const code = $('#access-code').value.trim();
+      if (!code) return;
+      const button = $('#access-form button');
+      button.disabled = true;
+      const result = await checkAccess(code);
+      button.disabled = false;
+      if (result.code_ok) {
+        accessCode = code;
+        try {
+          localStorage.setItem(accessKey, code);
+        } catch {
+          // Keep the code for this visit only.
+        }
+        $('#access-gate').hidden = true;
+        $('#access-code').value = '';
+      } else {
+        showAccessGate(result.error || 'That code didn’t work. Check it and try again.');
+      }
+    });
+
+    checkAccess(accessCode).then(result => {
+      if (result.code_required && !result.code_ok) showAccessGate(accessCode ? 'That saved code no longer works. Enter the current one.' : '');
     });
 
     // ---------- Profile (saved in this browser only) ----------
@@ -2851,7 +2942,7 @@
       const controller = new AbortController();
       chatRequest = controller;
       try {
-        const response = await fetch('/api/assistant', {
+        const response = await apiFetch('/api/assistant', {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
           body: JSON.stringify({ messages: chatHistory.slice(-12), context: assistantContext() })
         });

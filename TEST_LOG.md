@@ -54,6 +54,16 @@ Run by Claude Code in the desktop app's browser pane at 375×812 and 320×700, w
 - The real server accepted the exact context the app built (it stopped only at the missing API key). Confirming the stand-in proposals marked B paid $23.40, re-split the wings across four people to a total that still matched $101.40 and reset the bill to unapproved, and saved the Venmo username.
 - Notifications are blocked inside the preview pane, so only the banner fallback was seen. A live AI answer and a real phone are still untested.
 
+### Online-mode check (2026-12-06)
+
+`python3 tests/check_server.py` starts the server in memory in public mode with a test access code and sends synthetic requests. No real model was called, and nothing was deployed.
+
+| Date | Result |
+| --- | --- |
+| 2026-12-06 | 15 of 15 passed. The public host is served only over an HTTPS origin; other sites are refused. `/api/status` reports whether a code is needed and whether it's right. A missing or wrong code gets 401; the right code gets past the gate (503 only because no key was set). A daily limit of 3 gave 429 on the 4th call. 10 wrong codes paused that client (429) without pausing another. Local mode still needs no code and refuses the public address. Same day: split check 5 of 5 (Node v24.16.0) and assistant check 16 of 16. |
+
+Browser check of the access screen, run by Claude Code at 375×812 against a local server started with a test code. **Not a real tester.** A wrong code kept the screen up with "That code didn't work". The right code opened the app and was remembered. A chat request then passed the gate and stopped only at the missing OpenRouter key. The Render deploy itself is not tested yet.
+
 ## 3. Outside testers (2–3, no coaching)
 
 *People outside your team. Hand it over, stay quiet, and write down what happens.*

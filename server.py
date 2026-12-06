@@ -2,13 +2,16 @@
 
 import argparse
 import base64
+import hmac
 import json
 import os
 import re
 import socket
 import ssl
 import sys
-from datetime import date
+import threading
+import time
+from datetime import date, datetime, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -24,6 +27,10 @@ MAX_SPLIT_BYTES = 64 * 1024
 MAX_DESCRIPTION_LENGTH = 3000
 MAX_ITEMS = 60
 MONEY_FIELDS = ("subtotal", "tax", "tip", "total")
+CONFIG_NAMES = {"OPENROUTER_API_KEY", "OPENROUTER_MODEL", "PLATA_ACCESS_CODE", "PLATA_DAILY_LIMIT", "PLATA_PUBLIC_HOSTS"}
+PUBLIC_DEFAULT_DAILY_LIMIT = 100
+MAX_CODE_FAILURES = 10
+CODE_FAILURE_WINDOW = 600
 ITEM_FIELDS = ("name", "quantity", "unit_price", "line_total")
 NULLABLE_TEXT = {"type": ["string", "null"]}
 EXTRACTION_PROMPT = """Transcribe the photographed receipt for a dinner bill.
@@ -154,14 +161,26 @@ def read_config():
     if env_file.is_file():
         for line in env_file.read_text(encoding="utf-8").splitlines():
             name, separator, value = line.strip().partition("=")
-            if separator and name.strip() in {"OPENROUTER_API_KEY", "OPENROUTER_MODEL"}:
+            if separator and name.strip() in CONFIG_NAMES:
                 value = value.strip()
                 if len(value) > 1 and value[0] == value[-1] and value[0] in "\"'":
                     value = value[1:-1]
                 settings[name.strip()] = value
-    key = os.environ.get("OPENROUTER_API_KEY") or settings.get("OPENROUTER_API_KEY", "")
-    model = os.environ.get("OPENROUTER_MODEL") or settings.get("OPENROUTER_MODEL") or DEFAULT_MODEL
-    return key, model
+    def setting(name, default=""):
+        return os.environ.get(name) or settings.get(name) or default
+
+    try:
+        daily_limit = int(setting("PLATA_DAILY_LIMIT", "0"))
+    except ValueError:
+        sys.exit("PLATA_DAILY_LIMIT must be a whole number, for example 100.")
+    return {
+        "key": setting("OPENROUTER_API_KEY"),
+        "model": setting("OPENROUTER_MODEL", DEFAULT_MODEL),
+        "access_code": setting("PLATA_ACCESS_CODE").strip(),
+        "daily_limit": max(0, daily_limit),
+        "public_hosts": [host.strip().lower() for host in
+                         (setting("RENDER_EXTERNAL_HOSTNAME") + "," + setting("PLATA_PUBLIC_HOSTS")).split(",") if host.strip()],
+    }
 
 
 def clean_text(value, limit=80):
@@ -686,11 +705,50 @@ def lan_address():
 
 
 class PlataServer(ThreadingHTTPServer):
-    def __init__(self, port, api_key, model, lan_ip=None):
-        super().__init__(("0.0.0.0" if lan_ip else "127.0.0.1", port), PlataHandler)
+    def __init__(self, port, api_key, model, lan_ip=None, public_hosts=(), access_code="", daily_limit=0, bind=None):
+        if bind is None:
+            bind = "0.0.0.0" if lan_ip or public_hosts else "127.0.0.1"
+        super().__init__((bind, port), PlataHandler)
         self.api_key = api_key
         self.model = model
         self.lan_ip = lan_ip
+        self.public_hosts = {host.lower() for host in public_hosts}
+        self.access_code = access_code
+        self.daily_limit = daily_limit
+        self.lock = threading.Lock()
+        self.usage_day = None
+        self.usage_count = 0
+        self.code_failures = {}
+
+    def take_ai_call(self):
+        """Count one AI call against today's limit (UTC). Returns False when the limit is used up."""
+        if not self.daily_limit:
+            return True
+        today = datetime.now(timezone.utc).date()
+        with self.lock:
+            if self.usage_day != today:
+                self.usage_day, self.usage_count = today, 0
+            if self.usage_count >= self.daily_limit:
+                return False
+            self.usage_count += 1
+            return True
+
+    def code_allowed(self, client, code):
+        """Check an access code, refusing a client after too many wrong codes in ten minutes."""
+        if not self.access_code:
+            return True
+        now = time.monotonic()
+        with self.lock:
+            recent = [moment for moment in self.code_failures.get(client, []) if now - moment < CODE_FAILURE_WINDOW]
+            if len(recent) >= MAX_CODE_FAILURES:
+                self.code_failures[client] = recent
+                raise ReceiptError(HTTPStatus.TOO_MANY_REQUESTS, "Too many wrong access codes. Wait ten minutes and try again.")
+            if isinstance(code, str) and hmac.compare_digest(code.strip().encode(), self.access_code.encode()):
+                self.code_failures.pop(client, None)
+                return True
+            recent.append(now)
+            self.code_failures[client] = recent
+            return False
 
 
 class PlataHandler(BaseHTTPRequestHandler):
@@ -700,6 +758,9 @@ class PlataHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        if self.server.public_hosts:
+            self.send_header("Strict-Transport-Security", "max-age=31536000")
         self.end_headers()
         if body:
             self.wfile.write(body)
@@ -708,23 +769,42 @@ class PlataHandler(BaseHTTPRequestHandler):
         self.send_body(status, "application/json; charset=utf-8", json.dumps(data).encode("utf-8"))
 
     def local_request(self):
+        """Accept only Plata's own addresses, so other websites can't call the API from a visitor's browser."""
         port = self.server.server_port
-        host = self.headers.get("Host")
+        host = (self.headers.get("Host") or "").lower()
         origin = self.headers.get("Origin")
         hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
         if self.server.lan_ip:
             hosts.add(f"{self.server.lan_ip}:{port}")
-        return host in hosts and origin in (None, f"http://{host}")
+        if host in hosts:
+            return origin in (None, f"http://{host}")
+        if host in self.server.public_hosts:
+            return origin in (None, f"https://{host}")
+        return False
+
+    def client_address_key(self):
+        forwarded = self.headers.get("X-Forwarded-For")
+        return forwarded.split(",")[0].strip() if forwarded and self.server.public_hosts else self.client_address[0]
+
+    def code_ok(self):
+        return self.server.code_allowed(self.client_address_key(), self.headers.get("X-Plata-Code"))
 
     def do_GET(self):
-        if not self.local_request():
-            self.send_json(HTTPStatus.FORBIDDEN, {"error": "Open Plata using its local URL."})
-        elif self.path in ("/", "/index.html", "/app/index.html"):
-            self.send_body(HTTPStatus.OK, "text/html; charset=utf-8", (ROOT / "app" / "index.html").read_bytes())
-        elif self.path == "/favicon.ico":
-            self.send_body(HTTPStatus.NO_CONTENT, "image/x-icon", b"")
-        else:
-            self.send_json(HTTPStatus.NOT_FOUND, {"error": "Page not found."})
+        try:
+            if not self.local_request():
+                self.send_json(HTTPStatus.FORBIDDEN, {"error": "Open Plata using its own address."})
+            elif self.path in ("/", "/index.html", "/app/index.html"):
+                self.send_body(HTTPStatus.OK, "text/html; charset=utf-8", (ROOT / "app" / "index.html").read_bytes())
+            elif self.path == "/api/status":
+                required = bool(self.server.access_code)
+                code_ok = self.code_ok() if required and self.headers.get("X-Plata-Code") else not required
+                self.send_json(HTTPStatus.OK, {"code_required": required, "code_ok": code_ok})
+            elif self.path == "/favicon.ico":
+                self.send_body(HTTPStatus.NO_CONTENT, "image/x-icon", b"")
+            else:
+                self.send_json(HTTPStatus.NOT_FOUND, {"error": "Page not found."})
+        except ReceiptError as error:
+            self.send_json(error.status, {"error": str(error)})
 
     def do_POST(self):
         split_handler = {
@@ -736,9 +816,12 @@ class PlataHandler(BaseHTTPRequestHandler):
         is_split = split_handler is not None
         try:
             if not self.local_request():
-                raise ReceiptError(HTTPStatus.FORBIDDEN, "Open Plata using its local URL.")
+                raise ReceiptError(HTTPStatus.FORBIDDEN, "Open Plata using its own address.")
             if not is_split and self.path != "/api/receipts/extract":
                 raise ReceiptError(HTTPStatus.NOT_FOUND, "Page not found.")
+            if not self.code_ok():
+                self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "Enter Plata's access code to use AI features.", "code_required": True})
+                return
             media_type = self.headers.get_content_type()
             if is_split and media_type != "application/json":
                 raise ReceiptError(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "Send the split description as JSON.")
@@ -758,6 +841,9 @@ class PlataHandler(BaseHTTPRequestHandler):
             body = self.rfile.read(length)
             if len(body) != length:
                 raise ReceiptError(HTTPStatus.BAD_REQUEST, "The upload was incomplete.")
+            if not self.server.take_ai_call():
+                raise ReceiptError(HTTPStatus.TOO_MANY_REQUESTS,
+                                   "Plata has reached today's AI limit. You can still enter bills manually, or try again tomorrow.")
             if is_split:
                 try:
                     data = json.loads(body)
@@ -778,20 +864,40 @@ class PlataHandler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8000")))
     parser.add_argument(
         "--lan", action="store_true",
         help="also accept phones and other devices on the same Wi-Fi network (for testing)",
     )
+    parser.add_argument(
+        "--public", action="store_true",
+        help="run on a hosting service: accept its public HTTPS address and require PLATA_ACCESS_CODE",
+    )
     args = parser.parse_args()
-    key, model = read_config()
+    config = read_config()
+    key = config["key"]
     lan_ip = None
     if args.lan:
         lan_ip = lan_address()
         if not lan_ip:
             sys.exit("Could not find this computer's Wi-Fi address. Connect to a network and try again.")
-    with PlataServer(args.port, key, model, lan_ip) as server:
-        print(f"Plata is ready at http://127.0.0.1:{server.server_port}/", flush=True)
+    public_hosts = ()
+    daily_limit = config["daily_limit"]
+    if args.public:
+        public_hosts = config["public_hosts"]
+        if not public_hosts:
+            sys.exit("Set PLATA_PUBLIC_HOSTS to Plata's public address (for example plata.example.com).")
+        if len(config["access_code"]) < 6:
+            sys.exit("Set PLATA_ACCESS_CODE (at least 6 characters) before putting Plata online.")
+        daily_limit = daily_limit or PUBLIC_DEFAULT_DAILY_LIMIT
+    with PlataServer(args.port, key, config["model"], lan_ip, public_hosts,
+                     config["access_code"], daily_limit) as server:
+        if public_hosts:
+            for host in public_hosts:
+                print(f"Plata is online at https://{host}/", flush=True)
+            print(f"Access code required. AI calls are limited to {daily_limit} a day.", flush=True)
+        else:
+            print(f"Plata is ready at http://127.0.0.1:{server.server_port}/", flush=True)
         if lan_ip:
             print(f"On a phone on the same Wi-Fi, open http://{lan_ip}:{server.server_port}/", flush=True)
             print("Anyone on this network can use Plata, including receipt uploads billed to your key."
