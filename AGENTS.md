@@ -4,9 +4,9 @@ Your agent reads this file first. Keep it short and current.
 
 ## Project
 
-- **What this builds:** [One or two sentences]
+- **What this builds:** Plata, a web app for the person who paid for a group dinner. It reads a receipt photo, works out each person's exact share in code, and prepares request texts the payer sends themselves.
 - **Who it's for:** see `INTENT.md`
-- **Stack:** [For example: Python 3.12, one HTML page, the OpenRouter API]
+- **Stack:** Python 3.12 standard-library server (`server.py`), one HTML page (`app/index.html`), the OpenRouter API (default model `openai/gpt-4.1-mini`).
 - **Product Page:** `docs/index.md`, plain Markdown that GitHub Pages turns into the team's public page. Fill it only with facts from `INTENT.md` and `TEST_LOG.md`, and leave a [bracket] where the team has no answer yet.
 
 ## Commands

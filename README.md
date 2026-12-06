@@ -1,10 +1,10 @@
 # Plata
 
-> **One line:** For anyone who covers the group dinner and has to collect money afterward: snap the receipt, say who had what, and the app works out exactly what each person owes (shared items, discounts, tax and tip included) and sends them the request.
+> **One line:** For anyone who covers the group dinner and has to collect money afterward: snap the receipt, say who had what, and the app works out exactly what each person owes (shared items, tax and tip included) and gets a ready-to-send request for each friend.
 
 - **Team:** Jamie Stuart & William Geiger
-- **Product Page:** `https://gen-ai-lab-f26.github.io/[your-repo]/`
-- **Live app or demo:** [Link, if you have one]
+- **Product Page:** `https://gen-ai-lab-f26.github.io/Bill-Assistant/`
+- **Live app or demo:** [None hosted yet. It runs locally, see Running it below.]
 
 ## Start here
 
