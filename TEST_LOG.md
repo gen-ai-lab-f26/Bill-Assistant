@@ -64,6 +64,15 @@ Run by Claude Code in the desktop app's browser pane at 375×812 and 320×700, w
 
 Browser check of the access screen, run by Claude Code at 375×812 against a local server started with a test code. **Not a real tester.** A wrong code kept the screen up with "That code didn't work". The right code opened the app and was remembered. A chat request then passed the gate and stopped only at the missing OpenRouter key. The Render deploy itself is not tested yet.
 
+### Live deploy check (2026-12-06)
+
+Run by Claude Code with `curl` against https://plata-phul.onrender.com, deployed from the `jamiestuartv/plata` copy of this repo. **Not a real tester**, and no AI call was made.
+
+- The page loaded (200, title "Plata | Dinner split") and `/api/status` reported that a code is required.
+- An AI request without a code was refused (401).
+- The HTTPS security headers were present (`strict-transport-security`, `referrer-policy: no-referrer`).
+- Not checked yet: entering the real code, reading a real receipt, and the chat with the live key.
+
 ## 3. Outside testers (2–3, no coaching)
 
 *People outside your team. Hand it over, stay quiet, and write down what happens.*

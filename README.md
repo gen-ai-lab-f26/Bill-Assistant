@@ -4,7 +4,7 @@
 
 - **Team:** Jamie Stuart & William Geiger
 - **Product Page:** `https://gen-ai-lab-f26.github.io/Bill-Assistant/`
-- **Live app or demo:** [Not hosted yet. See Put it online below; add the Render link here once it's live.]
+- **Live app:** [plata-phul.onrender.com](https://plata-phul.onrender.com) (free Render plan; ask the team for the access code; the first visit after a quiet spell takes about a minute)
 
 ## Start here
 
