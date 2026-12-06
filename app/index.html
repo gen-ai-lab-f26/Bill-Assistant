@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fafafa">
+  <meta name="theme-color" content="#f3f5f8">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='pl-bg' x1='0' y1='0' x2='.6' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.55' stop-color='%23eef1f6'/%3E%3Cstop offset='1' stop-color='%23d3d9e3'/%3E%3C/linearGradient%3E%3CradialGradient id='pl-glow' cx='.3' cy='.1' r='.75'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.95'/%3E%3Cstop offset='.7' stop-color='%23fff' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='pl-glass' x1='0' y1='0' x2='.3' y2='1'%3E%3Cstop offset='0' stop-color='%234a5262' stop-opacity='.92'/%3E%3Cstop offset='.45' stop-color='%231c212b' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%2305070a'/%3E%3C/linearGradient%3E%3ClinearGradient id='pl-rim' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff' stop-opacity='.85'/%3E%3Cstop offset='.5' stop-color='%238d97a8' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%23ffffff' stop-opacity='.35'/%3E%3C/linearGradient%3E%3Cfilter id='pl-shadow' x='-30%25' y='-30%25' width='160%25' height='160%25'%3E%3CfeDropShadow dx='0' dy='2' stdDeviation='2.2' flood-color='%2305070a' flood-opacity='.35'/%3E%3C/filter%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23pl-bg)'/%3E%3Crect width='64' height='64' rx='15' fill='url(%23pl-glow)'/%3E%3Cg filter='url(%23pl-shadow)' stroke='url(%23pl-rim)' stroke-width='1.3' fill='url(%23pl-glass)'%3E%3Cpath d='M30 19 A15 15 0 0 0 30 49 Z'/%3E%3Cpath d='M34 15 A15 15 0 0 1 34 45 Z'/%3E%3C/g%3E%3Cg fill='none' stroke='%23fff' stroke-linecap='round' stroke-width='1.6' stroke-opacity='.75'%3E%3Cpath d='M27.2 22.4 A12 12 0 0 0 19.4 30'/%3E%3Cpath d='M36.8 18.4 A12 12 0 0 1 44.6 26'/%3E%3C/g%3E%3Crect x='.5' y='.5' width='63' height='63' rx='14.5' fill='none' stroke='%231b2433' stroke-opacity='.1'/%3E%3C/svg%3E">
   <title>Plata | Dinner split</title>
   <style>
     :root {
@@ -247,12 +248,272 @@
       th, td { padding-inline: .15rem; }
       .review button { width: 100%; }
     }
+
+    /* ---------- Glass theme ---------- */
+    :root {
+      --ink: #141820;
+      --muted: #5f6673;
+      --line: rgb(20 24 32 / .08);
+      --accent: #2f3a4d;
+      --pale: rgb(20 24 32 / .05);
+      --green: #12714f;
+      --glass: rgb(255 255 255 / .34);
+      --glass-strong: rgb(255 255 255 / .62);
+      --glass-edge: rgb(255 255 255 / .6);
+      --glass-fill: linear-gradient(145deg, rgb(255 255 255 / .52), rgb(255 255 255 / .14) 55%, rgb(255 255 255 / .26));
+      --glass-blur: blur(30px) saturate(180%);
+      --shadow: 0 12px 40px rgb(20 24 32 / .12), 0 1px 2px rgb(20 24 32 / .06);
+      color: var(--ink);
+      background: linear-gradient(160deg, #f1f3f6, #dde2e9) fixed #e6e9ee;
+    }
+    /* The base color sits on the page root so the shapes below can show through the body. */
+    body { min-height: 100dvh; background: transparent; }
+    /* Soft graphite and silver shapes behind everything, so the frosted glass has something to blur. */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(18rem 18rem at 88% 14%, rgb(28 33 43 / .55), transparent 70%),
+        radial-gradient(24rem 22rem at 2% 48%, rgb(120 130 146 / .45), transparent 70%),
+        radial-gradient(26rem 20rem at 78% 88%, rgb(36 42 54 / .4), transparent 70%),
+        radial-gradient(22rem 18rem at 28% 4%, rgb(255 255 255 / .95), transparent 70%),
+        radial-gradient(16rem 16rem at 45% 62%, rgb(255 255 255 / .7), transparent 70%);
+    }
+    :focus-visible { outline: 3px solid rgb(47 58 77 / .45); outline-offset: 3px; }
+
+    header { padding-block: 1.75rem .75rem; }
+    .brand { display: flex; align-items: center; gap: .55rem; color: inherit; }
+    .brand-mark { width: 2.75rem; height: 2.75rem; border-radius: 23%; filter: drop-shadow(0 4px 10px rgb(20 24 32 / .14)); transition: transform .4s cubic-bezier(.2, .8, .2, 1); }
+    .brand:hover .brand-mark { transform: scale(1.06) rotate(-4deg); }
+    .brand-name { font-size: 1.55rem; font-weight: 750; letter-spacing: -.04em; color: var(--ink); }
+    h1 { margin-top: 1rem; font-size: clamp(2rem, 6vw, 3rem); font-weight: 750; letter-spacing: -.035em; }
+    header p { color: var(--muted); }
+
+    .card, .split-assist, .editor-item {
+      background: var(--glass-fill);
+      border: 1px solid var(--glass-edge);
+      box-shadow: var(--shadow), inset 0 1px 0 rgb(255 255 255 / .95), inset 0 -1px 0 rgb(255 255 255 / .25), inset 0 0 24px rgb(255 255 255 / .18);
+      -webkit-backdrop-filter: var(--glass-blur);
+      backdrop-filter: var(--glass-blur);
+    }
+    /* A diagonal light streak across each glass card */
+    .card { position: relative; isolation: isolate; border-radius: 1.5rem; }
+    .card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      pointer-events: none;
+      background: linear-gradient(125deg, rgb(255 255 255 / .55) 0%, rgb(255 255 255 / 0) 32%, rgb(255 255 255 / 0) 68%, rgb(255 255 255 / .18) 100%);
+    }
+    .split-assist, .editor-item { border-radius: 1rem; background: rgb(255 255 255 / .22); box-shadow: inset 0 1px 0 rgb(255 255 255 / .8); }
+    .photo-dialog { background: var(--glass-strong); }
+    .photo-dialog::backdrop { background: rgb(20 24 32 / .35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+
+    /* Tabs: one frosted pill with a sliding-looking active segment */
+    .tabs {
+      display: inline-flex;
+      gap: .25rem;
+      padding: .3rem;
+      border-radius: 999px;
+      background: var(--glass-fill);
+      border: 1px solid var(--glass-edge);
+      box-shadow: var(--shadow), inset 0 1px 0 rgb(255 255 255 / .9);
+      -webkit-backdrop-filter: var(--glass-blur);
+      backdrop-filter: var(--glass-blur);
+    }
+    .tabs button { border: 0; border-radius: 999px; min-height: 40px; padding-inline: 1.1rem; }
+    .tabs [aria-selected="false"] { background: transparent; color: var(--muted); }
+    .tabs [aria-selected="false"]:hover { background: rgb(255 255 255 / .55); color: var(--ink); }
+
+    button {
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding-inline: 1.15rem;
+      background: linear-gradient(135deg, #2b3240, #141820);
+      color: white;
+      box-shadow: 0 6px 18px rgb(20 24 32 / .22), inset 0 1px 0 rgb(255 255 255 / .15);
+      transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+    }
+    button:hover:not(:disabled) { background: linear-gradient(135deg, #3a4252, #1c212b); transform: translateY(-1px); box-shadow: 0 10px 24px rgb(20 24 32 / .26); }
+    button:active:not(:disabled) { transform: translateY(0); }
+    .secondary, .payment-actions button, .follow-up button, .copy-row button {
+      background: rgb(255 255 255 / .38);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      color: var(--ink);
+      border-color: var(--glass-edge);
+      box-shadow: 0 2px 8px rgb(20 24 32 / .08), inset 0 1px 0 rgb(255 255 255 / .9);
+    }
+    .secondary:hover:not(:disabled), .payment-actions button:hover, .follow-up button:hover, .copy-row button:hover {
+      background: rgb(255 255 255 / .9);
+      box-shadow: 0 6px 16px rgb(20 24 32 / .12);
+    }
+    button:disabled { background: rgb(255 255 255 / .35); border-color: var(--line); color: #8a8ca0; box-shadow: none; }
+
+    .field input, .field select, .follow-up input, textarea {
+      background: rgb(255 255 255 / .42);
+      border: 1px solid rgb(255 255 255 / .75);
+      border-radius: .8rem;
+      box-shadow: inset 0 1px 2px rgb(20 24 32 / .06);
+      transition: border-color .15s ease, background .15s ease;
+    }
+    .field input:focus, .field select:focus, .follow-up input:focus, textarea:focus { background: rgb(255 255 255 / .9); border-color: rgb(20 24 32 / .3); }
+
+    .choice { background: rgb(255 255 255 / .3); border-color: rgb(255 255 255 / .7); border-radius: 999px; }
+    .assignment-choices .choice { border-radius: .9rem; }
+    .choice:has(:checked) { background: rgb(20 24 32 / .06); border-color: rgb(20 24 32 / .3); color: var(--accent); }
+    .assignment-choices .choice:has(:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+    .split-status { background: rgb(18 113 79 / .07); border: 1px solid rgb(18 113 79 / .18); border-radius: .9rem; }
+    .split-status[data-error], .receipt-checks { background: rgb(20 24 32 / .05); border-radius: .9rem; }
+    th, td, .owed-receipt, .payment-total { border-color: rgb(20 24 32 / .07); }
+    tfoot td, .receipt .receipt-total dd { color: var(--ink); }
+
+    /* Payment request banner */
+    .request-banner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem;
+      margin: 0 0 1rem; padding: .75rem .9rem .75rem 1.1rem;
+      border-radius: 1.2rem;
+      background: var(--glass-strong);
+      border: 1px solid var(--glass-edge);
+      box-shadow: var(--shadow);
+      -webkit-backdrop-filter: blur(18px) saturate(170%);
+      backdrop-filter: blur(18px) saturate(170%);
+      font-weight: 600;
+    }
+    .request-banner[hidden] { display: none; }
+    .request-card .request-row { display: grid; gap: .45rem; padding-block: .75rem; border-top: 1px solid rgb(20 24 32 / .07); }
+    .request-card .request-row:first-of-type { border-top: 0; }
+    .request-text { padding: .65rem .8rem; border-radius: 1rem 1rem 1rem .3rem; background: rgb(255 255 255 / .65); line-height: 1.4; }
+    .request-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+    a.button-link {
+      display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .55rem 1.15rem;
+      border-radius: 999px; background: linear-gradient(135deg, #2b3240, #141820); color: white; font-weight: 650;
+      text-decoration: none; box-shadow: 0 6px 18px rgb(20 24 32 / .22);
+    }
+
+    /* Profile */
+    .profile-hero { display: flex; align-items: center; gap: 1rem; }
+    .avatar {
+      flex: 0 0 auto; display: grid; place-items: center; width: 3.6rem; height: 3.6rem; border-radius: 50%;
+      background: linear-gradient(145deg, #ffffff, #e3e8ee 55%, #c9d1dc);
+      color: var(--ink); font-size: 1.3rem; font-weight: 750; letter-spacing: -.02em;
+      border: 1px solid rgb(255 255 255 / .9);
+      box-shadow: 0 6px 16px rgb(20 24 32 / .12), inset 0 1px 0 rgb(255 255 255 / .9);
+    }
+    .profile-note { margin-top: .65rem; }
+    #profile-status[data-error] { color: #b42318; }
+    #profile-status:not([data-error]) { color: var(--green); }
+
+    /* Chat */
+    .chat-fab {
+      position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 20;
+      width: 2.75rem; height: 2.75rem; min-height: 0; padding: 0; border-radius: 50%;
+      background: rgb(255 255 255 / .6); color: var(--muted);
+      border: 1px solid rgb(255 255 255 / .9);
+      box-shadow: 0 4px 14px rgb(20 24 32 / .1), inset 0 1px 0 rgb(255 255 255 / .9);
+      -webkit-backdrop-filter: blur(16px) saturate(160%);
+      backdrop-filter: blur(16px) saturate(160%);
+      opacity: .85;
+    }
+    .chat-fab:hover:not(:disabled) { background: rgb(255 255 255 / .9); color: var(--ink); opacity: 1; box-shadow: 0 6px 18px rgb(20 24 32 / .14); }
+    .chat-fab svg { width: 1.2rem; height: 1.2rem; }
+    .chat-panel {
+      position: fixed; z-index: 30; right: 1rem; bottom: 1rem;
+      display: flex; flex-direction: column;
+      width: min(26rem, calc(100% - 2rem)); height: min(38rem, calc(100dvh - 2rem));
+      border-radius: 1.6rem; overflow: hidden;
+      background: rgb(255 255 255 / .62);
+      border: 1px solid var(--glass-edge);
+      box-shadow: 0 24px 60px rgb(20 24 32 / .25), inset 0 1px 0 rgb(255 255 255 / .8);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      backdrop-filter: blur(28px) saturate(180%);
+    }
+    .chat-panel[hidden] { display: none; }
+    .chat-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; padding: 1rem 1rem .75rem 1.15rem; border-bottom: 1px solid rgb(20 24 32 / .06); }
+    .chat-head h2 { font-size: 1.1rem; }
+    .chat-close { min-height: 36px; width: 36px; padding: 0; flex: 0 0 auto; }
+    .chat-log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: .6rem; padding: 1rem; }
+    .bubble { max-width: 85%; padding: .6rem .85rem; border-radius: 1.1rem; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .bubble.user { align-self: flex-end; background: linear-gradient(135deg, #2b3240, #141820); color: white; border-bottom-right-radius: .35rem; }
+    .bubble.assistant { align-self: flex-start; background: rgb(255 255 255 / .8); border-bottom-left-radius: .35rem; }
+    .bubble.thinking { color: var(--muted); font-style: italic; }
+    .bubble.error { background: rgb(254 226 226 / .85); color: #9b1c1c; }
+    .chat-action {
+      align-self: flex-start; max-width: 92%; display: grid; gap: .5rem; padding: .75rem .85rem;
+      border-radius: 1rem; background: rgb(255 255 255 / .7); border: 1px solid rgb(20 24 32 / .1);
+    }
+    .chat-action p { font-weight: 600; }
+    .chat-action .request-actions button { min-height: 38px; }
+    .chat-suggestions { display: flex; flex-wrap: wrap; gap: .4rem; }
+    .chat-suggestions button { min-height: 36px; font-size: .9rem; font-weight: 600; }
+    .chat-form { display: flex; gap: .5rem; padding: .75rem; border-top: 1px solid rgb(20 24 32 / .06); }
+    .chat-form input {
+      flex: 1; min-width: 0; min-height: 44px; padding: .5rem .9rem; border-radius: 999px; font: inherit; color: inherit;
+      background: rgb(255 255 255 / .75); border: 1px solid rgb(255 255 255 / .9); box-shadow: inset 0 1px 2px rgb(20 24 32 / .06);
+    }
+    .chat-form button { width: 44px; padding: 0; font-size: 1.15rem; }
+    main { padding-bottom: 6rem; }
+
+    @media (max-width: 27rem) {
+      .chat-panel { right: 0; bottom: 0; width: 100%; height: min(85dvh, 40rem); border-radius: 1.6rem 1.6rem 0 0; }
+      .tabs button { padding-inline: .8rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .brand-mark, button { transition: none; }
+    }
   </style>
 </head>
 <body>
   <header>
     <div class="wrap">
-      <div class="brand">Plata</div>
+      <div class="brand">
+        <!-- Plata mark: a glass coin split in two -->
+        <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <linearGradient id="pl-bg" x1="0" y1="0" x2=".6" y2="1">
+              <stop offset="0" stop-color="#ffffff"/>
+              <stop offset=".55" stop-color="#eef1f6"/>
+              <stop offset="1" stop-color="#d3d9e3"/>
+            </linearGradient>
+            <radialGradient id="pl-glow" cx=".3" cy=".1" r=".75">
+              <stop offset="0" stop-color="#fff" stop-opacity=".95"/>
+              <stop offset=".7" stop-color="#fff" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="pl-glass" x1="0" y1="0" x2=".3" y2="1">
+              <stop offset="0" stop-color="#4a5262" stop-opacity=".92"/>
+              <stop offset=".45" stop-color="#1c212b" stop-opacity=".95"/>
+              <stop offset="1" stop-color="#05070a"/>
+            </linearGradient>
+            <linearGradient id="pl-rim" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ffffff" stop-opacity=".85"/>
+              <stop offset=".5" stop-color="#8d97a8" stop-opacity=".5"/>
+              <stop offset="1" stop-color="#ffffff" stop-opacity=".35"/>
+            </linearGradient>
+            <filter id="pl-shadow" x="-30%" y="-30%" width="160%" height="160%">
+              <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#05070a" flood-opacity=".35"/>
+            </filter>
+          </defs>
+          <rect width="64" height="64" rx="15" fill="url(#pl-bg)"/>
+          <rect width="64" height="64" rx="15" fill="url(#pl-glow)"/>
+          <g filter="url(#pl-shadow)" stroke="url(#pl-rim)" stroke-width="1.3" fill="url(#pl-glass)">
+            <path d="M30 19 A15 15 0 0 0 30 49 Z"/>
+            <path d="M34 15 A15 15 0 0 1 34 45 Z"/>
+          </g>
+          <g fill="none" stroke="#fff" stroke-linecap="round" stroke-width="1.6" stroke-opacity=".75">
+            <path d="M27.2 22.4 A12 12 0 0 0 19.4 30"/>
+            <path d="M36.8 18.4 A12 12 0 0 1 44.6 26"/>
+          </g>
+          <rect x=".5" y=".5" width="63" height="63" rx="14.5" fill="none" stroke="#1b2433" stroke-opacity=".1"/>
+        </svg>
+        <span class="brand-name">plata</span>
+      </div>
       <h1 id="bill-heading">Dinner split</h1>
       <p id="bill-detail" hidden></p>
     </div>
@@ -262,6 +523,11 @@
     <div class="tabs" role="tablist" aria-label="Bill workflow">
       <button type="button" id="entry-tab" role="tab" aria-selected="true" aria-controls="receipts-panel">Receipts</button>
       <button type="button" id="owed-tab" role="tab" aria-selected="false" aria-controls="owed-panel" tabindex="-1">Who owes me</button>
+      <button type="button" id="profile-tab" role="tab" aria-selected="false" aria-controls="profile-panel" tabindex="-1">Profile</button>
+    </div>
+    <div class="request-banner" id="request-banner" role="status" hidden>
+      <p id="request-banner-text"></p>
+      <button type="button" id="request-banner-open">Send requests</button>
     </div>
 
     <div id="receipts-panel" role="tabpanel" aria-labelledby="entry-tab">
@@ -272,9 +538,11 @@
     </div>
     <section class="card editor" id="entry-panel" aria-labelledby="entry-heading">
       <h2 id="entry-heading">Start a bill</h2>
-      <p class="hint">Upload a receipt photo to fill in the bill details using OpenRouter.</p>
+      <p class="hint">Snap the receipt or pick a photo, and Plata fills in the bill using OpenRouter.</p>
       <div class="editor-actions">
-        <button type="button" id="upload-receipt">Upload receipt</button>
+        <button type="button" id="take-photo">Take photo</button>
+        <input type="file" id="receipt-camera" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
+        <button type="button" class="secondary" id="upload-receipt">Upload receipt</button>
         <input type="file" id="receipt-file" accept="image/jpeg,image/png,image/webp" hidden>
         <button type="button" class="secondary" id="blank-bill">Enter manually</button>
         <button type="button" class="secondary" id="load-sample">Load sample bill</button>
@@ -337,6 +605,7 @@
             <div class="field"><label for="tip">Tip ($)</label><input id="tip" inputmode="decimal" placeholder="0.00"></div>
             <div class="field"><label for="receipt-total">Receipt total ($)</label><input id="receipt-total" inputmode="decimal" placeholder="0.00"></div>
           </div>
+          <div class="editor-actions"><button type="button" class="secondary" id="apply-default-tip" hidden></button></div>
         </fieldset>
         <p class="hint entry-message" id="entry-status" role="status"></p>
         <div class="editor-actions"><button type="submit">Review split</button></div>
@@ -401,7 +670,41 @@
           </div>
         </fieldset>
       </div>
+      <div class="owed-list" id="payment-requests"></div>
       <div class="owed-list" id="owed-list"></div>
+    </section>
+
+    <section class="owed-panel" id="profile-panel" role="tabpanel" aria-labelledby="profile-tab" hidden>
+      <form class="card profile-card" id="profile-form" novalidate>
+        <div class="profile-hero">
+          <div class="avatar" id="profile-avatar" aria-hidden="true"></div>
+          <div>
+            <h2 id="profile-heading">Your profile</h2>
+            <p class="hint">Saved in this browser only. No password needed. Plata uses it to fill in payment requests.</p>
+          </div>
+        </div>
+        <div class="receipt-fields form-section">
+          <div class="field"><label for="profile-name">Your name</label>
+            <input id="profile-name" maxlength="40" autocomplete="name" placeholder="Jamie"></div>
+          <div class="field"><label for="profile-zelle">Zelle email or phone</label>
+            <input id="profile-zelle" maxlength="120" autocomplete="email" placeholder="you@example.com"></div>
+          <div class="field"><label for="profile-venmo">Venmo (optional)</label>
+            <input id="profile-venmo" maxlength="31" placeholder="@username"></div>
+        </div>
+        <fieldset class="form-section">
+          <legend>Bills and requests</legend>
+          <div class="receipt-fields">
+            <div class="field"><label for="profile-tip">Default tip (%)</label>
+              <input id="profile-tip" inputmode="decimal" maxlength="4" placeholder="Optional, e.g. 20"></div>
+            <div class="field"><label for="profile-delay">Send requests after (minutes)</label>
+              <input id="profile-delay" inputmode="numeric" maxlength="4" placeholder="5"></div>
+          </div>
+          <p class="hint profile-note">After you approve a bill you paid, Plata waits this long, then reminds you and gets each friend’s request text ready to send.</p>
+          <div class="editor-actions"><button type="button" class="secondary" id="enable-notifications">Turn on notifications</button></div>
+          <p class="hint" id="notification-status"></p>
+        </fieldset>
+        <p class="hint entry-message" id="profile-status" role="status"></p>
+      </form>
     </section>
     <p class="hint" id="storage-status" role="status"></p>
     <dialog class="card photo-dialog" id="photo-dialog" aria-labelledby="photo-dialog-title">
@@ -411,6 +714,24 @@
       <form method="dialog"><button type="submit" class="secondary" autofocus>Close</button></form>
     </dialog>
   </main>
+
+  <button type="button" class="chat-fab" id="chat-open" aria-label="Ask Plata" aria-expanded="false" aria-controls="chat-panel">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z" fill="currentColor"/><path d="M18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" fill="currentColor" opacity=".7"/></svg>
+  </button>
+  <section class="chat-panel" id="chat-panel" aria-labelledby="chat-title" hidden>
+    <div class="chat-head">
+      <div>
+        <h2 id="chat-title">Ask Plata</h2>
+        <p class="hint">About your bills, balances or profile. Changes need your OK.</p>
+      </div>
+      <button type="button" class="secondary chat-close" id="chat-close" aria-label="Close chat">✕</button>
+    </div>
+    <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
+    <form class="chat-form" id="chat-form">
+      <input id="chat-input" maxlength="1000" autocomplete="off" placeholder="Ask about your bills…" aria-label="Message Plata">
+      <button type="submit" aria-label="Send message">↑</button>
+    </form>
+  </section>
 
   <script>
     const $ = selector => document.querySelector(selector);
@@ -557,6 +878,12 @@
     const moneyFields = { subtotal: $('#subtotal'), tax: $('#tax'), tip: $('#tip'), total: $('#receipt-total') };
     const fileInput = $('#receipt-file');
     const uploadButton = $('#upload-receipt');
+    const cameraInput = $('#receipt-camera');
+    const cameraButton = $('#take-photo');
+    const profileTab = $('#profile-tab');
+    const profilePanel = $('#profile-panel');
+    const profileKey = 'plata:profile:v1';
+    let profile = loadProfile();
     const uploadStatus = $('#upload-status');
     const photoPreview = $('#receipt-preview');
     const photoDialog = $('#photo-dialog');
@@ -696,6 +1023,11 @@
     }
 
     function renderHeading() {
+      if (!profilePanel.hidden) {
+        $('#bill-heading').textContent = profile.name ? 'Hi, ' + profile.name : 'Your profile';
+        $('#bill-detail').hidden = true;
+        return;
+      }
       if (!owedPanel.hidden) {
         $('#bill-heading').textContent = 'Who owes me';
         $('#bill-detail').hidden = true;
@@ -1165,6 +1497,7 @@
       renderReceiptChecks();
       renderSplitAssist();
       entryMessage();
+      renderTipButton();
     }
 
     function markEdited(selected) {
@@ -1297,7 +1630,7 @@
       if (!receiptUpload) return;
       receiptUpload.abort();
       receiptUpload = null;
-      uploadButton.disabled = false;
+      setUploadBusy(false);
       setUploadStatus('');
     }
 
@@ -1309,10 +1642,18 @@
         ? mediaType : null;
     }
 
+    function setUploadBusy(busy) {
+      uploadButton.disabled = busy;
+      cameraButton.disabled = busy;
+    }
+
     uploadButton.addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', async () => {
-      const [file] = fileInput.files;
-      fileInput.value = '';
+    cameraButton.addEventListener('click', () => cameraInput.click());
+    fileInput.addEventListener('change', () => handleReceiptFile(fileInput));
+    cameraInput.addEventListener('change', () => handleReceiptFile(cameraInput));
+    async function handleReceiptFile(input) {
+      const [file] = input.files;
+      input.value = '';
       if (!file) return;
 
       const mediaType = receiptImageType(file);
@@ -1325,7 +1666,7 @@
       cancelSplitRequest();
       const controller = new AbortController();
       receiptUpload = controller;
-      uploadButton.disabled = true;
+      setUploadBusy(true);
       setUploadStatus('Reading receipt…');
       try {
         const response = await fetch('/api/receipts/extract', {
@@ -1351,10 +1692,10 @@
       } finally {
         if (receiptUpload === controller) {
           receiptUpload = null;
-          uploadButton.disabled = false;
+          setUploadBusy(false);
         }
       }
-    });
+    }
 
     form.addEventListener('input', ({ target }) => {
       const { diner, item, field, assign } = target.dataset;
@@ -1426,17 +1767,20 @@
       replaceDraft(sampleBill());
     });
 
+    const tabPanels = new Map([[entryTab, receiptsPanel], [owedTab, owedPanel], [profileTab, profilePanel]]);
+
     function openPanel(tab, focus = false) {
-      const showOwed = tab === owedTab;
-      entryTab.setAttribute('aria-selected', String(!showOwed));
-      owedTab.setAttribute('aria-selected', String(showOwed));
-      entryTab.tabIndex = showOwed ? -1 : 0;
-      owedTab.tabIndex = showOwed ? 0 : -1;
-      receiptsPanel.hidden = showOwed;
-      owedPanel.hidden = !showOwed;
+      for (const [candidate, panel] of tabPanels) {
+        const selected = candidate === tab;
+        candidate.setAttribute('aria-selected', String(selected));
+        candidate.tabIndex = selected ? 0 : -1;
+        panel.hidden = !selected;
+      }
       renderHeading();
-      if (showOwed) renderOwed();
+      if (tab === owedTab) renderOwed();
+      else if (tab === profileTab) renderProfile();
       else if (!splitPanel.hidden) renderSplit();
+      renderRequests();
       if (focus) tab.focus();
     }
 
@@ -1480,6 +1824,7 @@
 
     entryTab.addEventListener('click', () => openPanel(entryTab));
     owedTab.addEventListener('click', () => openPanel(owedTab));
+    profileTab.addEventListener('click', () => openPanel(profileTab));
     $('#edit-bill').addEventListener('click', () => {
       showReceiptEditor();
       $('#bill-name').focus();
@@ -1487,9 +1832,11 @@
     $('.tabs').addEventListener('keydown', event => {
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
       event.preventDefault();
-      const tab = event.key === 'Home' ? entryTab : event.key === 'End' ? owedTab :
-        event.target === entryTab ? owedTab : entryTab;
-      openPanel(tab, true);
+      const tabs = [...tabPanels.keys()];
+      const current = Math.max(0, tabs.indexOf(event.target));
+      const index = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 :
+        (current + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+      openPanel(tabs[index], true);
     });
     form.addEventListener('submit', event => {
       event.preventDefault();
@@ -1543,7 +1890,7 @@
       approve.disabled = approved || !currentSplit?.reconciled;
       approve.textContent = approved ? 'Split approved' : 'Approve split';
       reviewStatus.textContent = approved
-        ? (draft.paidByMe === false ? 'Receipt saved.' : 'Receipt saved. Track payments on Who owes me.')
+        ? (draft.paidByMe === false ? 'Receipt saved.' : 'Receipt saved. Track payments on Who owes me.' + requestCountdown(savedBill))
         : 'Approve to save this receipt.';
     }
 
@@ -1920,6 +2267,7 @@
         list.append(card);
       }
       refreshReminders();
+      renderRequests();
     }
 
     function refreshReminders() {
@@ -1932,6 +2280,10 @@
 
     approve.addEventListener('click', async () => {
       if (!currentSplit?.reconciled || approved || approve.disabled) return;
+      // Ask while this click still counts as a user gesture; browsers ignore the request otherwise.
+      if (draft.paidByMe !== false && 'Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission().then(renderNotificationStatus, () => {});
+      }
       const sourceDraft = draft;
       const photo = draftPhoto;
       const bill = structuredClone(draft);
@@ -1947,6 +2299,9 @@
           photoAttached: previous?.photoAttached ?? false,
           bill,
           defaultFollowUp: previous?.defaultFollowUp ?? localDate(2),
+          requestAt: previous?.requestAt ?? (bill.paidByMe === false ? null : Date.now() + profile.delayMinutes * 60000),
+          requestsNotified: previous?.requestsNotified ?? false,
+          requestsDismissed: previous?.requestsDismissed ?? false,
           payments: Object.fromEntries(bill.diners.map(({ id }) =>
             [id, structuredClone(previous?.payments[id] ?? { received: [], followUp: null })]
           ))
@@ -1971,6 +2326,8 @@
       renderSavedReceipts();
       renderSplit();
       if (!owedPanel.hidden) renderOwed();
+      renderRequests();
+      scheduleRequests();
     });
 
     try {
@@ -2010,7 +2367,538 @@
         if (!splitPanel.hidden) renderSplit();
       }
       if (!owedPanel.hidden) renderOwed();
+      renderRequests();
+      scheduleRequests();
     });
+
+    // ---------- Profile (saved in this browser only) ----------
+    function profileError(candidate) {
+      if (candidate.zelle && !/^(?:[^@\s]{1,64}@[^@\s]{1,190}\.[A-Za-z]{2,24}|\+?1?[\s.-]?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4})$/.test(candidate.zelle)) {
+        return 'Enter your Zelle email address or a 10-digit phone number.';
+      }
+      if (candidate.venmo && !/^@?[A-Za-z0-9_-]{5,30}$/.test(candidate.venmo)) return 'Venmo usernames are 5–30 letters, numbers, - or _.';
+      if (candidate.tipPercent !== '' && !(/^\d{1,2}(\.\d)?$/.test(candidate.tipPercent) && Number(candidate.tipPercent) <= 50)) {
+        return 'Enter a default tip between 0 and 50 percent, or leave it blank.';
+      }
+      if (!Number.isInteger(candidate.delayMinutes) || candidate.delayMinutes < 0 || candidate.delayMinutes > 1440) {
+        return 'Enter a request delay between 0 and 1440 minutes.';
+      }
+      return '';
+    }
+
+    function loadProfile() {
+      const defaults = { name: '', zelle: '', venmo: '', tipPercent: '', delayMinutes: 5 };
+      try {
+        const saved = JSON.parse(localStorage.getItem(profileKey));
+        const candidate = {
+          name: typeof saved?.name === 'string' ? saved.name.slice(0, 40) : '',
+          zelle: typeof saved?.zelle === 'string' ? saved.zelle : '',
+          venmo: typeof saved?.venmo === 'string' ? saved.venmo.replace(/^@/, '') : '',
+          tipPercent: typeof saved?.tipPercent === 'string' ? saved.tipPercent : '',
+          delayMinutes: Number.isInteger(saved?.delayMinutes) ? saved.delayMinutes : 5
+        };
+        return profileError(candidate) ? defaults : candidate;
+      } catch {
+        return defaults;
+      }
+    }
+
+    function saveProfile(next) {
+      profile = next;
+      try {
+        localStorage.setItem(profileKey, JSON.stringify(profile));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function initials(name) {
+      const parts = name.trim().split(/\s+/).filter(Boolean);
+      return parts.length ? parts.slice(0, 2).map(part => part[0].toUpperCase()).join('') : '🙂';
+    }
+
+    function renderNotificationStatus() {
+      const button = $('#enable-notifications');
+      const status = $('#notification-status');
+      if (!('Notification' in window)) {
+        button.hidden = true;
+        status.textContent = 'This browser can’t show notifications here, so requests appear as a banner when Plata is open.';
+      } else if (Notification.permission === 'granted') {
+        button.hidden = true;
+        status.textContent = 'Notifications are on.';
+      } else if (Notification.permission === 'denied') {
+        button.hidden = true;
+        status.textContent = 'Notifications are blocked in your browser settings. Requests still appear as a banner when Plata is open.';
+      } else {
+        button.hidden = false;
+        status.textContent = '';
+      }
+    }
+
+    function renderProfile() {
+      const fields = { name: '#profile-name', zelle: '#profile-zelle', venmo: '#profile-venmo', tipPercent: '#profile-tip' };
+      for (const [key, selector] of Object.entries(fields)) {
+        if (document.activeElement !== $(selector)) $(selector).value = profile[key];
+      }
+      if (document.activeElement !== $('#profile-delay')) $('#profile-delay').value = String(profile.delayMinutes);
+      $('#profile-avatar').textContent = initials(profile.name);
+      renderNotificationStatus();
+      renderHeading();
+    }
+
+    $('#profile-form').addEventListener('submit', event => event.preventDefault());
+    $('#profile-form').addEventListener('input', () => {
+      const delay = $('#profile-delay').value.trim();
+      const candidate = {
+        name: $('#profile-name').value.trim().slice(0, 40),
+        zelle: $('#profile-zelle').value.trim(),
+        venmo: $('#profile-venmo').value.trim().replace(/^@/, ''),
+        tipPercent: $('#profile-tip').value.trim(),
+        delayMinutes: delay === '' ? 5 : /^\d{1,4}$/.test(delay) ? Number(delay) : NaN
+      };
+      const error = profileError(candidate);
+      const status = $('#profile-status');
+      status.toggleAttribute('data-error', Boolean(error));
+      if (error) {
+        status.textContent = error;
+        return;
+      }
+      status.textContent = saveProfile(candidate) ? 'Saved.' : 'Saved for now. This browser could not store it for next time.';
+      $('#profile-avatar').textContent = initials(profile.name);
+      renderHeading();
+      renderTipButton();
+    });
+    $('#enable-notifications').addEventListener('click', async () => {
+      try {
+        await Notification.requestPermission();
+      } catch {
+        // Some browsers reject the request outright; the status explains the fallback.
+      }
+      renderNotificationStatus();
+    });
+
+    // ---------- Default tip ----------
+    const centsText = amount => (amount / 100).toFixed(2);
+
+    function itemsSubtotal(bill) {
+      const prices = bill.items.map(item => cents(item.price));
+      return prices.every(price => price !== null) ? sum(prices) : null;
+    }
+
+    function renderTipButton() {
+      const button = $('#apply-default-tip');
+      const base = cents(draft.subtotal) ?? itemsSubtotal(draft);
+      button.hidden = profile.tipPercent === '' || !base;
+      if (!button.hidden) {
+        button.textContent = 'Use my ' + profile.tipPercent + '% tip (' + dollars(Math.round(base * Number(profile.tipPercent) / 100)) + ')';
+      }
+    }
+
+    $('#apply-default-tip').addEventListener('click', () => {
+      const base = cents(draft.subtotal) ?? itemsSubtotal(draft);
+      if (!base) return;
+      const items = itemsSubtotal(draft);
+      const oldTip = cents(draft.tip) ?? 0;
+      const tax = cents(draft.tax) ?? 0;
+      const tip = Math.round(base * Number(profile.tipPercent) / 100);
+      // On a manual bill, keep the total in step if it was blank or simply items + tax + the old tip.
+      const total = cents(draft.total);
+      if (!draft.receiptImported && items !== null && (total === null || total === items + tax + oldTip)) {
+        draft.total = centsText(items + tax + tip);
+        moneyFields.total.value = draft.total;
+      }
+      draft.tip = centsText(tip);
+      moneyFields.tip.value = draft.tip;
+      markEdited();
+    });
+    form.addEventListener('input', renderTipButton);
+
+    // ---------- Payment requests after approval ----------
+    let requestTimer;
+
+    function requestCountdown(receipt) {
+      if (!receipt?.requestAt || receipt.requestsDismissed || receipt.requestAt <= Date.now()) return '';
+      const minutes = Math.ceil((receipt.requestAt - Date.now()) / 60000);
+      return ' Payment requests will be ready in ' + minutes + (minutes === 1 ? ' minute.' : ' minutes.');
+    }
+
+    function openRequests(receipt) {
+      return receipt.requestAt && !receipt.requestsDismissed && receipt.bill.paidByMe !== false &&
+        receiptBalances(receipt).some(friend => friend.balance > 0);
+    }
+
+    function requestMessage(receipt, friend) {
+      const { bill } = receipt;
+      const payer = profile.name || bill.diners.find(diner => diner.id === bill.payer)?.name.trim() || '';
+      const ways = [];
+      if (profile.zelle) ways.push('Zelle me at ' + profile.zelle);
+      if (profile.venmo) ways.push('Venmo me @' + profile.venmo);
+      return `Hi ${friend.name}! Your share of ${bill.name.trim()} is ${dollars(friend.balance)}.` +
+        (ways.length ? ` You can ${ways.join(' or ')}.` : '') + ` Thanks!${payer ? ' — ' + payer : ''}`;
+    }
+
+    function updateReceipt(id, change) {
+      return withReceiptLock(id, () => {
+        const existing = latestReceipt(id);
+        if (!existing) return null;
+        const receipt = structuredClone(existing);
+        if (!change(receipt)) return null;
+        saveBill(receipt);
+        return receipt;
+      });
+    }
+
+    function renderRequests() {
+      const now = Date.now();
+      const active = savedBills.filter(openRequests);
+      const due = active.filter(receipt => receipt.requestAt <= now);
+      const banner = $('#request-banner');
+      banner.hidden = !due.length || !owedPanel.hidden;
+      if (due.length) {
+        const owed = sum(due.flatMap(receipt => receiptBalances(receipt).map(friend => friend.balance)));
+        $('#request-banner-text').textContent = due.length === 1
+          ? `Time to request ${dollars(owed)} for ${due[0].bill.name.trim()}.`
+          : `Time to request ${dollars(owed)} across ${due.length} bills.`;
+      }
+
+      const list = $('#payment-requests');
+      list.replaceChildren();
+      for (const receipt of active.sort((a, b) => a.requestAt - b.requestAt)) {
+        const card = document.createElement('section');
+        card.className = 'card owed-card request-card';
+        const heading = document.createElement('h3');
+        heading.textContent = 'Payment requests · ' + receipt.bill.name.trim();
+        const hint = document.createElement('p');
+        hint.className = 'hint';
+        card.append(heading, hint);
+        if (receipt.requestAt > now) {
+          hint.textContent = requestCountdown(receipt).trim();
+          const actions = document.createElement('div');
+          actions.className = 'request-actions';
+          actions.append(questionButton('Get them now', () =>
+            updateReceipt(receipt.id, next => { next.requestAt = Date.now(); return true; }).then(onRequestsDue)));
+          card.append(actions);
+        } else {
+          hint.textContent = profile.zelle || profile.venmo
+            ? 'Tap Text to open Messages with the request filled in. You send it.'
+            : 'Tap Text to open Messages with the request filled in. Add your Zelle or Venmo on Profile to include it.';
+          for (const friend of receiptBalances(receipt).filter(row => row.balance > 0)) {
+            const row = document.createElement('div');
+            row.className = 'request-row';
+            const text = document.createElement('p');
+            text.className = 'request-text';
+            text.textContent = requestMessage(receipt, friend);
+            const actions = document.createElement('div');
+            actions.className = 'request-actions';
+            const link = document.createElement('a');
+            link.className = 'button-link';
+            link.href = 'sms:?&body=' + encodeURIComponent(text.textContent);
+            link.textContent = 'Text ' + friend.name;
+            const status = document.createElement('span');
+            status.className = 'hint';
+            status.setAttribute('role', 'status');
+            const holder = document.createElement('textarea');
+            holder.hidden = true;
+            holder.value = text.textContent;
+            const copy = questionButton('Copy', () => {
+              holder.hidden = false;
+              copyText(holder, status).finally(() => { holder.hidden = true; });
+            });
+            copy.setAttribute('aria-label', 'Copy request for ' + friend.name);
+            actions.append(link, copy, status);
+            row.append(text, actions, holder);
+            card.append(row);
+          }
+          const done = document.createElement('div');
+          done.className = 'request-actions';
+          done.append(questionButton('Done sending', () =>
+            updateReceipt(receipt.id, next => { next.requestsDismissed = true; return true; }).then(() => {
+              renderRequests();
+              if (!splitPanel.hidden) renderSplit();
+            })));
+          card.append(done);
+        }
+        list.append(card);
+      }
+    }
+
+    async function onRequestsDue() {
+      const now = Date.now();
+      for (const receipt of savedBills.filter(openRequests)) {
+        if (receipt.requestAt > now || receipt.requestsNotified) continue;
+        const updated = await updateReceipt(receipt.id, next => {
+          if (next.requestsNotified) return false;
+          next.requestsNotified = true;
+          return true;
+        });
+        if (!updated) continue;
+        const owing = receiptBalances(updated).filter(friend => friend.balance > 0);
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try {
+            const notice = new Notification('Time to collect for ' + updated.bill.name.trim(), {
+              body: `${owing.length} ${owing.length === 1 ? 'friend owes' : 'friends owe'} you ${dollars(sum(owing.map(friend => friend.balance)))}. Tap to send the requests.`,
+              icon: document.querySelector('link[rel="icon"]').href,
+              tag: 'plata-' + updated.id
+            });
+            notice.onclick = () => { window.focus(); openPanel(owedTab); };
+          } catch {
+            // Some browsers only allow notifications from a service worker; the banner still shows.
+          }
+        }
+      }
+      renderRequests();
+      if (!splitPanel.hidden && approved) renderSplit();
+      scheduleRequests();
+    }
+
+    function scheduleRequests() {
+      clearTimeout(requestTimer);
+      const now = Date.now();
+      const upcoming = savedBills.filter(openRequests).map(receipt => receipt.requestAt).filter(at => at > now);
+      if (savedBills.some(receipt => openRequests(receipt) && receipt.requestAt <= now && !receipt.requestsNotified)) {
+        void onRequestsDue();
+        return;
+      }
+      if (upcoming.length) {
+        // Wake at the next due time, and at least once a minute so the countdown text stays current.
+        requestTimer = setTimeout(() => {
+          renderRequests();
+          if (!splitPanel.hidden && approved) renderSplit();
+          scheduleRequests();
+        }, Math.min(Math.min(...upcoming) - now + 250, 60000));
+      }
+    }
+
+    $('#request-banner-open').addEventListener('click', () => {
+      openPanel(owedTab);
+      $('#payment-requests').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleRequests(); });
+
+    // ---------- Ask Plata (chat assistant) ----------
+    const chatHistory = [];
+    const chatLog = $('#chat-log');
+    const chatInput = $('#chat-input');
+    let chatRequest;
+
+    function assistantContext() {
+      const named = draft.diners.some(diner => diner.name.trim()) || draft.items.some(item => item.name.trim());
+      let current = null;
+      if (named) {
+        const split = billError(draft) ? null : calculateSplit(draft);
+        current = {
+          status: approved ? 'approved' : 'draft',
+          name: draft.name,
+          payer: draft.payer || null,
+          diners: draft.diners.map(({ id, name }) => ({ id, name })),
+          items: draft.items.map((item, index) => ({ index, name: item.name, price: cents(item.price) === null ? null : centsText(cents(item.price)), diners: item.assigned })),
+          ...Object.fromEntries(['subtotal', 'tax', 'tip', 'total'].map(field =>
+            [field, cents(draft[field]) === null ? null : centsText(cents(draft[field]))])),
+          shares: split ? split.rows.map(row => ({ diner_id: row.id, total: centsText(row.total) })) : []
+        };
+      }
+      return {
+        today: localDate(),
+        profile: {
+          name: profile.name, zelle: profile.zelle, venmo: profile.venmo,
+          default_tip_percent: profile.tipPercent, request_delay_minutes: String(profile.delayMinutes)
+        },
+        current_bill: current,
+        receipts: orderedReceipts().slice(0, 30).map(receipt => ({
+          id: receipt.id,
+          name: receipt.bill.name,
+          date: isDate(receipt.bill.receiptDate) ? receipt.bill.receiptDate : null,
+          paid_by_me: receipt.bill.paidByMe !== false,
+          payer_name: receipt.bill.diners.find(diner => diner.id === receipt.bill.payer)?.name ?? '',
+          friends: receiptBalances(receipt).map(friend => ({
+            diner_id: friend.id, name: friend.name,
+            share: centsText(friend.balance + friend.received - friend.overpaid),
+            received: centsText(friend.received), balance: centsText(friend.balance)
+          }))
+        }))
+      };
+    }
+
+    function addBubble(role, text, extraClass = '') {
+      const bubble = document.createElement('div');
+      bubble.className = ('bubble ' + role + ' ' + extraClass).trim();
+      bubble.textContent = text;
+      chatLog.append(bubble);
+      chatLog.scrollTop = chatLog.scrollHeight;
+      return bubble;
+    }
+
+    const profileLabels = {
+      name: 'name', zelle: 'Zelle', venmo: 'Venmo', default_tip_percent: 'default tip', request_delay_minutes: 'request delay'
+    };
+
+    // Describe each proposed change from the app's own data, not the model's wording.
+    function describeAction(action) {
+      if (action.type === 'mark_paid' || action.type === 'undo_payment') {
+        const receipt = latestReceipt(action.receipt_id);
+        const friend = receipt && receiptBalances(receipt).find(row => row.id === action.diner_id);
+        if (!friend) return null;
+        if (action.type === 'mark_paid') {
+          return friend.balance ? `Mark ${friend.name} as paid ${dollars(friend.balance)} for ${receipt.bill.name.trim()}` : null;
+        }
+        return friend.received ? `Undo ${friend.name}’s last payment on ${receipt.bill.name.trim()}` : null;
+      }
+      if (action.type === 'assign_item') {
+        const item = draft.items[action.item_index];
+        const names = action.diner_ids.map(id => draft.diners.find(diner => diner.id === id)?.name.trim());
+        if (!item || names.some(name => !name)) return null;
+        return `Change who had ${item.name.trim() || 'item ' + (action.item_index + 1)} to ${names.join(', ')}`;
+      }
+      if (action.type === 'set_bill_amount') {
+        const labels = { subtotal: 'subtotal', tax: 'tax', tip: 'tip', total: 'receipt total' };
+        const before = cents(draft[action.field]);
+        return `Set the ${labels[action.field]} to ${dollars(cents(action.value))}` + (before === null ? '' : ` (now ${dollars(before)})`);
+      }
+      if (action.type === 'update_profile') {
+        const value = action.field === 'default_tip_percent' ? action.value + '%' :
+          action.field === 'request_delay_minutes' ? action.value + ' minutes' :
+          action.field === 'venmo' ? '@' + action.value : action.value;
+        return `Set your ${profileLabels[action.field]} to ${value}`;
+      }
+      return null;
+    }
+
+    async function applyAction(action) {
+      if (action.type === 'mark_paid' || action.type === 'undo_payment') {
+        const change = action.type === 'mark_paid' ? markReceiptPaid : undoReceiptPayment;
+        const updated = await updateReceiptPayment(action.receipt_id, action.diner_id, change);
+        if (!updated) throw new Error('That balance changed. Check Who owes me.');
+        if (!owedPanel.hidden) renderOwed();
+        renderRequests();
+        return 'Done.';
+      }
+      if (action.type === 'assign_item' || action.type === 'set_bill_amount') {
+        if (action.type === 'assign_item') {
+          if (!draft.items[action.item_index] || action.diner_ids.some(id => !draft.diners.some(diner => diner.id === id))) {
+            throw new Error('The bill changed since you asked. Ask again.');
+          }
+          draft.items[action.item_index].assigned = [...action.diner_ids];
+        } else {
+          draft[action.field] = action.value;
+        }
+        const reviewing = !splitPanel.hidden;
+        renderEditor();
+        markEdited();
+        if (reviewing) renderSplit();
+        return 'Changed. Review the split and approve it again.';
+      }
+      if (action.type === 'update_profile') {
+        const keys = { name: 'name', zelle: 'zelle', venmo: 'venmo', default_tip_percent: 'tipPercent', request_delay_minutes: 'delayMinutes' };
+        const next = { ...profile, [keys[action.field]]: action.field === 'request_delay_minutes' ? Number(action.value) : action.value };
+        const error = profileError(next);
+        if (error) throw new Error(error);
+        saveProfile(next);
+        renderProfile();
+        renderTipButton();
+        return 'Saved to your profile.';
+      }
+      throw new Error('Plata can’t make that change.');
+    }
+
+    function addActionCard(action) {
+      const description = describeAction(action);
+      if (!description) return;
+      const card = document.createElement('div');
+      card.className = 'chat-action';
+      const text = document.createElement('p');
+      text.textContent = description;
+      const buttons = document.createElement('div');
+      buttons.className = 'request-actions';
+      const status = document.createElement('span');
+      status.className = 'hint';
+      status.setAttribute('role', 'status');
+      const finish = message => { buttons.replaceChildren(status); status.textContent = message; };
+      const confirm = document.createElement('button');
+      confirm.type = 'button';
+      confirm.textContent = 'Confirm';
+      confirm.addEventListener('click', async () => {
+        confirm.disabled = true;
+        try {
+          finish(await applyAction(action));
+        } catch (error) {
+          finish(error.message || 'That change could not be made.');
+        }
+      });
+      buttons.append(confirm, questionButton('Skip', () => finish('Skipped.')));
+      card.append(text, buttons);
+      chatLog.append(card);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    function renderChatSuggestions() {
+      if (chatLog.childElementCount) return;
+      addBubble('assistant', 'Hi! Ask me who owes you, what someone’s share was, or to fix something on a bill.');
+      const suggestions = document.createElement('div');
+      suggestions.className = 'chat-suggestions';
+      for (const prompt of ['Who still owes me?', 'How much is outstanding in total?', 'What was my share?']) {
+        suggestions.append(questionButton(prompt, () => { suggestions.remove(); sendChat(prompt); }));
+      }
+      chatLog.append(suggestions);
+    }
+
+    async function sendChat(text) {
+      if (chatRequest) return;
+      chatLog.querySelector('.chat-suggestions')?.remove();
+      chatHistory.push({ role: 'user', content: text });
+      addBubble('user', text);
+      const thinking = addBubble('assistant', 'Thinking…', 'thinking');
+      const controller = new AbortController();
+      chatRequest = controller;
+      try {
+        const response = await fetch('/api/assistant', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
+          body: JSON.stringify({ messages: chatHistory.slice(-12), context: assistantContext() })
+        });
+        if (!response.headers.get('Content-Type')?.includes('application/json')) {
+          throw new Error('Start Plata with python3 server.py to use the assistant.');
+        }
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'The assistant could not answer.');
+        thinking.remove();
+        chatHistory.push({ role: 'assistant', content: result.reply });
+        addBubble('assistant', result.reply);
+        for (const action of result.actions) addActionCard(action);
+      } catch (error) {
+        thinking.remove();
+        chatHistory.pop();
+        if (error.name !== 'AbortError') addBubble('assistant', error.message || 'The assistant could not answer.', 'error');
+      } finally {
+        if (chatRequest === controller) chatRequest = null;
+      }
+    }
+
+    function setChatOpen(open) {
+      $('#chat-panel').hidden = !open;
+      $('#chat-open').hidden = open;
+      $('#chat-open').setAttribute('aria-expanded', String(open));
+      if (open) {
+        renderChatSuggestions();
+        chatInput.focus();
+      } else {
+        $('#chat-open').focus();
+      }
+    }
+
+    $('#chat-open').addEventListener('click', () => setChatOpen(true));
+    $('#chat-close').addEventListener('click', () => setChatOpen(false));
+    $('#chat-panel').addEventListener('keydown', event => { if (event.key === 'Escape') setChatOpen(false); });
+    $('#chat-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const text = chatInput.value.trim();
+      if (!text || chatRequest) return;
+      chatInput.value = '';
+      sendChat(text.slice(0, 1000));
+    });
+
+    renderProfile();
+    renderRequests();
+    scheduleRequests();
 
     form.hidden = !approved;
     renderEditor();

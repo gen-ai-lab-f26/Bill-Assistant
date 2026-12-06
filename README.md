@@ -77,6 +77,24 @@ If port 8000 is occupied, run `python3 server.py --port 8001` and open [Plata on
 
 Run `python3 server.py --lan` with your laptop and phone on the same Wi-Fi. The server prints a second address, such as `http://192.168.1.20:8000/`. Open that address on the phone. While `--lan` is on, anyone on the network can use Plata, including receipt uploads billed to your OpenRouter key, so stop the server with Ctrl+C when you finish. Some campus and public networks block devices from reaching each other; a phone hotspot works instead. The phone has its own browser storage, separate from the laptop's.
 
+### Taking a receipt photo
+
+**Take photo** opens the camera on a phone. **Upload receipt** opens the photo library or files. Both send the photo to OpenRouter the same way.
+
+### Profile
+
+The **Profile** tab holds your name, your Zelle email or phone, an optional Venmo username, a default tip percent and how long to wait before payment requests. It is saved in this browser only, with no sign-up or password. With a default tip set, the bill editor shows a **Use my 20% tip** button.
+
+### Payment requests
+
+After you approve a bill you paid, Plata waits for the delay on your profile (5 minutes unless you change it). Then it shows a banner, sends a browser notification if you allowed them, and lists a ready-to-send text for each friend on **Who owes me**, for example "Hi B! Your share of Shared wings dinner is $23.40. You can Zelle me at …". **Text** opens Messages with the text filled in and you press send; Plata never sends messages or moves money itself. The timer only runs while Plata is open in a tab; if it was closed, the requests appear the next time you open it. Browsers allow notifications only on `http://127.0.0.1` or HTTPS, so on a phone using `--lan` you get the banner but no notification.
+
+### Ask Plata (chat assistant)
+
+The round button in the corner opens a chat. Ask about your bills, balances or profile ("Who still owes me?", "Dan didn't have wings"). The server sends your question, your profile, the open bill and up to 30 saved receipts (names, items and amounts) to OpenRouter. The assistant can propose five kinds of change: mark someone paid, undo a payment, change who had an item, set the subtotal, tax, tip or total, and update your profile. The server drops any proposal that doesn't match real receipts, diners or valid values, and the app shows each remaining one as a card you must **Confirm**. The app's own code recalculates every split.
+
 ### Checking the split math
 
 Run `node tests/check_split.mjs` (Node 18 or later). It runs the five fixtures from `TEST_LOG.md` against the app's own split functions and prints PASS or FAIL for each. It checks the arithmetic only, not receipt reading or the AI's questions.
+
+Run `python3 tests/check_assistant.py` to check that the chat assistant's server code rejects malformed requests and drops proposed changes that don't match real data. It needs no API key and makes no network calls.

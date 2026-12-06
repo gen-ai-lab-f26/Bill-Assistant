@@ -37,6 +37,23 @@ All five checks use planned synthetic fixtures. A is the payer in every check. A
 | --- | --- | --- |
 | 2026-12-05 | Minimal UI commit, Node v24.16.0 | 5 of 5 passed: 1 (A, B, C $20.00), 2 (A, B, C $23.40; D, E $15.60), 3 (A $18.20, B $22.10, C $24.70), 4 (A $26.00, B $39.00), 5 (A $20.80, B $31.20). All reconcile to the receipt total. |
 
+### Assistant validation check
+
+`python3 tests/check_assistant.py` feeds hand-written (synthetic) model outputs and malformed requests to the server's assistant code. No real model was called.
+
+| Date | Result |
+| --- | --- |
+| 2026-12-05 | 16 of 16 passed. Kept valid actions; dropped unknown receipts and diners, mark-paid for $0 balances, bad amounts and fields, invalid profile values, unlisted action types, and anything past five actions. Rejected conversations ending with the assistant, smuggled system messages, items assigned to diners not on the bill, and more than 12 messages. |
+
+### Browser walkthrough of profile, payment requests and chat (2026-12-05)
+
+Run by Claude Code in the desktop app's browser pane at 375×812 and 320×700, with synthetic test data that was deleted afterward. **Not a real tester**, and the chat's replies were a hand-written stand-in because this machine has no OpenRouter key.
+
+- Profile saved as typed, rejected a partial email, and accepted a phone number. The 20% default-tip button set a $15.60 tip and kept the manual total at $101.40.
+- Approving the sample bill set requests for 5 minutes later. "Get them now" produced four texts with the right amounts ($23.40, $23.40, $15.60, $15.60) and the profile's Zelle, plus a banner on the other tabs.
+- The real server accepted the exact context the app built (it stopped only at the missing API key). Confirming the stand-in proposals marked B paid $23.40, re-split the wings across four people to a total that still matched $101.40 and reset the bill to unapproved, and saved the Venmo username.
+- Notifications are blocked inside the preview pane, so only the banner fallback was seen. A live AI answer and a real phone are still untested.
+
 ## 3. Outside testers (2–3, no coaching)
 
 *People outside your team. Hand it over, stay quiet, and write down what happens.*

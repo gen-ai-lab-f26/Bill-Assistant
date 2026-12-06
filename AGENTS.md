@@ -13,7 +13,7 @@ Your agent reads this file first. Keep it short and current.
 
 - **Install:** Nothing to install. Needs Python 3.12+ and, for the check, Node 18+. Copy `.env.example` to `.env` and set `OPENROUTER_API_KEY`.
 - **Run:** `python3 server.py` (add `--lan` to test on a phone on the same Wi-Fi)
-- **Check:** `node tests/check_split.mjs`
+- **Check:** `node tests/check_split.mjs` and `python3 tests/check_assistant.py`
 
 ## Rules
 
