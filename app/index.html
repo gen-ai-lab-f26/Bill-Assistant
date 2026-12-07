@@ -242,7 +242,8 @@
     .owed-draft { margin-top: .75rem; }
     .owed-card h3 { margin: 0; font-size: 1.1rem; }
     .owed-card .payment-summary { margin-bottom: .5rem; }
-    .owed-card .payment-summary h3 { overflow-wrap: anywhere; }
+    .owed-card .payment-summary h3, #paid-receipts h3 { overflow-wrap: anywhere; }
+    #paid-receipts > section { margin-top: .75rem; }
 
     @media (max-width: 48rem) {
       main { padding-top: 1rem; }
@@ -2326,6 +2327,11 @@
       $('#owed-total').textContent = dollars(total);
       $('#follow-up-preferences').hidden = total === 0;
       const list = $('#owed-list');
+      const paidReceipts = document.createElement('details');
+      paidReceipts.id = 'paid-receipts';
+      paidReceipts.className = 'card owed-card';
+      paidReceipts.innerHTML = '<summary>Paid receipts</summary>';
+      paidReceipts.open = Boolean(list.querySelector('#paid-receipts')?.open);
       list.replaceChildren();
       if (!total) {
         const empty = document.createElement('p');
@@ -2345,12 +2351,12 @@
         title.append(heading);
         const balance = document.createElement('strong');
         balance.className = 'money';
-        balance.textContent = group.total ? dollars(group.total) + ' owed' : 'Paid';
+        balance.textContent = dollars(group.total) + ' owed';
         title.append(balance);
         card.append(title);
 
-        const settled = document.createElement('details');
-        settled.innerHTML = '<summary>Paid receipts</summary>';
+        const settled = document.createElement('section');
+        settled.append(heading.cloneNode(true));
         for (const row of group.rows) {
           const line = document.createElement('div');
           line.className = 'owed-receipt';
@@ -2367,7 +2373,9 @@
             button.disabled = true;
             await updateReceiptPayment(row.receipt.id, row.id, change);
             renderOwed();
-            Array.from(list.querySelectorAll('h3')).find(heading => heading.textContent === group.name)?.focus();
+            const headings = list.querySelectorAll(':scope > section h3, #paid-receipts[open] h3');
+            const nextHeading = Array.from(headings).find(heading => heading.textContent === group.name);
+            (nextHeading ?? list.querySelector('#paid-receipts > summary'))?.focus();
           };
           if (row.balance) {
             const mark = questionButton('Mark paid', () => changePayment(mark, markReceiptPaid));
@@ -2388,10 +2396,13 @@
           if (row.balance) card.append(line);
           else settled.append(line);
         }
-        if (settled.childElementCount > 1) card.append(settled);
-        if (group.total) card.append(draftFollowUp(group, card));
-        list.append(card);
+        if (group.total) {
+          card.append(draftFollowUp(group, card));
+          list.append(card);
+        }
+        if (settled.childElementCount > 1) paidReceipts.append(settled);
       }
+      if (paidReceipts.childElementCount > 1) list.append(paidReceipts);
       refreshReminders();
       renderRequests();
     }
