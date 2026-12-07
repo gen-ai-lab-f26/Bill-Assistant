@@ -141,8 +141,7 @@
     .choice span, .receipt dt, tbody th, h1 { overflow-wrap: anywhere; }
     .portions:empty { display: none; }
     .portions { display: grid; gap: .45rem; margin-top: .6rem; }
-    .portions .text-button { justify-self: start; min-height: 36px; padding: 0 .1rem; border: 0; background: none; box-shadow: none;
-      color: var(--accent); font-size: .9rem; font-weight: 650; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+    .portions button { justify-self: start; }
     .portion-row { display: grid; grid-template-columns: 1fr 5.5rem; align-items: center; gap: .6rem; }
     .portion-row label { font-size: .95rem; font-weight: 500; overflow-wrap: anywhere; }
     .portion-row.field { margin: 0; }
@@ -1153,7 +1152,7 @@
         return;
       }
       if (!unevenSplit(item)) {
-        box.innerHTML = '<button type="button" class="text-button" data-uneven="' + index +
+        box.innerHTML = '<button type="button" class="secondary" data-uneven="' + index +
           '">Split by how much each person had</button>';
         return;
       }
@@ -1166,7 +1165,7 @@
           '" data-portion-id="' + id + '" value="' + escapeHtml(item.portions[id] ?? '') + '"></div>';
       }).join('');
       box.innerHTML = rows + '<p class="hint" aria-live="polite" data-portion-note="' + index + '"></p>' +
-        '<button type="button" class="text-button" data-even="' + index + '">Split evenly instead</button>';
+        '<button type="button" class="secondary" data-even="' + index + '">Split evenly instead</button>';
       updatePortionNote(index);
     }
 
