@@ -28,8 +28,15 @@ The payer reviews the extracted prices, item assignments, tax, tip, and per-pers
 
 ## 6. What one run costs
 
-- **Cost per run:** TBD after ten runs.
-- **How you measured it:** We'll record the cube's “On me” credit before and after ten complete runs, from receipt upload through message drafts, including any clarification turns. We'll divide the difference by ten.
+**Observed OpenRouter cost was $0.00 per completed bill.** On December 7, 2026, we ran 10 synthetic bills through Plata’s existing page and server in an isolated DOM test environment. The bills included individual orders and shared items. All 10 reached approved payment drafts. Each model response came from `nvidia/nemotron-3.5-super-vl:free` with fallback disabled.
+
+### How we calculated the paid estimate
+
+1. **Measure usage.** We recorded the input tokens, output tokens, and charge from each OpenRouter response. The 10 bills used **11,721 input tokens and 44,644 output tokens across 21 requests**. This includes 10 receipt reads and 11 question-plan requests, including one rejected question plan and its successful retry. Plata built the initial drafts in code with zero model calls. One optional AI follow-up was measured separately. It used 124 input and 547 output tokens and cost $0.00 on the free model.
+2. **Apply published paid rates.** Crusoe lists **$0.10 per million input tokens** and **$0.40 per million output tokens** for paid NVIDIA Nemotron 3.5 Super VL. At those rates, the measured input would cost $0.0011721 and the output would cost $0.0178576, for **$0.0190297 across all 10 bills**. The estimate uses the reported input totals for the receipt images and text. Crusoe lists no separate per-image fee. [Crusoe pricing](https://www.crusoe.ai/cloud/pricing) · [OpenRouter provider rates](https://openrouter.ai/nvidia/nemotron-3.5-super-vl)
+3. **Divide by completed bills.** Dividing $0.0190297 by 10 gives **about $0.00190 per completed bill**. This is an estimate based on the measured free-model usage. Paid-provider token counts may differ.
+
+**Monthly projection for 50 users.** At four bills each, 200 bills would use about **420 model requests per month** before optional follow-ups. Estimated model usage is **$0.00 on the free endpoint** or **$0.38 at Crusoe’s paid rates**. One Render Free web service adds **$0.00 within its allowances**, for combined totals of **$0.00 or $0.38 per month**. Render allows 750 free instance hours per workspace per month and spins down idle services after 15 minutes. OpenRouter’s free variants allow 20 requests per minute and typically 50 per day, with a higher daily limit for qualifying accounts. Plata’s hosted configuration also caps AI calls at 100 per day. [OpenRouter rate limits](https://openrouter.ai/docs/api_reference/limits) · [Render Free plan](https://render.com/docs/free)
 
 ## 7. Your first 50 users
 
