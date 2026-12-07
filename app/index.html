@@ -965,6 +965,7 @@
     let splitRequest;
     let splitProposed = false;
     let splitMode;
+    const proposedSplitDiners = new Map();
     let questionPlan;
     let questionPlanRequest;
     let questionPlanError;
@@ -1126,7 +1127,7 @@
       if (item.assigned.some(id => !validPortion(item.portions[id]))) {
         return { text: 'Enter a whole number for each person.', error: true };
       }
-      const counted = sum(item.assigned.map(id => Number(item.portions[id].trim())));
+      const counted = portionTotal(item.assigned, item.portions);
       if (!validQuantity(item.quantity) || Number(item.quantity) === 1) {
         return { text: counted + ' counted. Each person pays for their share of the ' + counted + '.', error: false };
       }
@@ -1144,6 +1145,21 @@
       note.toggleAttribute('data-error', error);
     }
 
+    function portionTotal(diners, portions) {
+      return sum(diners.map(id => validPortion(portions[id]) ? Number(portions[id]) : 0));
+    }
+
+    function portionFields(item, index, idPrefix = 'portion') {
+      return item.assigned.map(id => {
+        const dinerIndex = draft.diners.findIndex(diner => diner.id === id);
+        const name = draft.diners[dinerIndex]?.name.trim() || 'Diner ' + (dinerIndex + 1);
+        const inputId = idPrefix + '-' + index + '-' + id;
+        return '<div class="portion-row field"><label for="' + inputId + '">How many ' + escapeHtml(name) + ' had</label>' +
+          '<input id="' + inputId + '" inputmode="numeric" maxlength="4" data-portion-item="' + index +
+          '" data-portion-id="' + id + '" value="' + escapeHtml(item.portions[id] ?? '') + '"></div>';
+      }).join('');
+    }
+
     function renderPortions(index) {
       const box = itemFields.querySelector('[data-portions="' + index + '"]');
       if (!box) return;
@@ -1157,15 +1173,7 @@
           '">Split by how much each person had</button>';
         return;
       }
-      const rows = item.assigned.map(id => {
-        const dinerIndex = draft.diners.findIndex(diner => diner.id === id);
-        const name = draft.diners[dinerIndex]?.name.trim() || 'Diner ' + (dinerIndex + 1);
-        const inputId = 'portion-' + index + '-' + id;
-        return '<div class="portion-row field"><label for="' + inputId + '">How many ' + escapeHtml(name) + ' had</label>' +
-          '<input id="' + inputId + '" inputmode="numeric" maxlength="4" data-portion-item="' + index +
-          '" data-portion-id="' + id + '" value="' + escapeHtml(item.portions[id] ?? '') + '"></div>';
-      }).join('');
-      box.innerHTML = rows + '<p class="hint" aria-live="polite" data-portion-note="' + index + '"></p>' +
+      box.innerHTML = portionFields(item, index) + '<p class="hint" aria-live="polite" data-portion-note="' + index + '"></p>' +
         '<button type="button" class="secondary" data-even="' + index + '">Split evenly instead</button>';
       updatePortionNote(index);
     }
@@ -1372,13 +1380,20 @@
       const price = cents(item.price);
       const sameName = draft.items.filter(line => line.name.trim().toLowerCase() === name.toLowerCase());
       const lineNumber = sameName.length > 1 ? ' · item ' + (index + 1) : '';
-      title.textContent = 'Who had ' + name + (price === null ? '' : ' (' + dollars(price) + ')') + lineNumber + '?';
-      questionControls.append(assignmentPicker(selected, ids => {
-        item.assigned = ids;
-        renderDinerOptions();
-        markEdited();
-        focusNextQuestion();
-      }));
+      const assignmentTitle = 'Who had ' + name + (price === null ? '' : ' (' + dollars(price) + ')') + lineNumber + '?';
+      const accept = (ids, portions) => answerSplitQuestion(() => applyItemAssignment(item, ids, portions));
+      const showPicker = ids => {
+        title.textContent = assignmentTitle;
+        questionControls.replaceChildren(assignmentPicker(ids, chosen => {
+          confirmAssistedAssignment(item, chosen, accept, () => showPicker(chosen));
+        }));
+      };
+      const suggested = (proposedSplitDiners.get(item) ?? []).filter(id => draft.diners.some(diner => diner.id === id));
+      if (suggested.length > 1 && hasMultipleUnits(item)) {
+        confirmAssistedAssignment(item, suggested, accept, () => showPicker(suggested));
+      } else {
+        showPicker(selected.length ? selected : suggested);
+      }
     }
 
     function assignmentPicker(selected, onConfirm) {
@@ -1427,7 +1442,80 @@
       return picker;
     }
 
-    function answerGuidedQuestion(update) {
+    function hasMultipleUnits(item) {
+      return validQuantity(item.quantity) && Number(item.quantity) > 1;
+    }
+
+    function validAssistantPortions(item, diners, portions) {
+      return diners.every(id => validPortion(portions[id])) && portionTotal(diners, portions) === Number(item.quantity);
+    }
+
+    function applyItemAssignment(item, diners, portions) {
+      item.assigned = [...diners];
+      if (portions) item.portions = portions;
+      else delete item.portions;
+      proposedSplitDiners.delete(item);
+    }
+
+    function confirmAssistedAssignment(item, diners, accept, changeDiners) {
+      if (diners.length < 2 || !hasMultipleUnits(item)) {
+        accept(diners);
+        return;
+      }
+      const title = $('#split-question-text');
+      title.textContent = 'How should ' + item.name.trim() + ' be split?';
+      const hint = document.createElement('p');
+      hint.className = 'hint';
+      const names = diners.map(id => draft.diners.find(diner => diner.id === id).name.trim());
+      hint.textContent = item.quantity.trim() + ' on the receipt · ' + names.join(', ');
+      const actions = document.createElement('div');
+      actions.className = 'editor-actions';
+      const counts = document.createElement('form');
+      counts.className = 'portions';
+      counts.hidden = true;
+      const portions = {};
+      const index = draft.items.indexOf(item);
+      counts.innerHTML = portionFields({ assigned: diners, portions }, index, 'assistant-portion') +
+        '<p class="hint" id="assistant-portion-status" role="status"></p><button type="submit">Continue</button>';
+      const feedback = counts.querySelector('[role="status"]');
+      const submit = counts.querySelector('[type="submit"]');
+      const updateCount = () => {
+        const counted = portionTotal(diners, portions);
+        const quantity = Number(item.quantity);
+        let message = counted + ' of ' + quantity + ' counted.';
+        if (!Number.isInteger(quantity)) message += ' Confirm the receipt quantity in the bill editor or choose an even split.';
+        else if (diners.some(id => !validPortion(portions[id]))) message += ' Enter a whole number of 1 or more for each diner.';
+        else if (counted < quantity) message += ' Assign the remaining quantity before continuing.';
+        else if (counted > quantity) message += ' Reduce the counts to match the receipt before continuing.';
+        const valid = validAssistantPortions(item, diners, portions);
+        feedback.textContent = message;
+        feedback.toggleAttribute('data-error', !valid);
+        submit.disabled = !valid;
+      };
+      counts.addEventListener('input', ({ target }) => {
+        portions[target.dataset.portionId] = target.value;
+        updateCount();
+      });
+      counts.addEventListener('submit', event => {
+        event.preventDefault();
+        if (validAssistantPortions(item, diners, portions)) accept(diners, portions);
+      });
+      const enterCounts = questionButton('Enter how many each person had', () => {
+        counts.hidden = false;
+        enterCounts.hidden = true;
+        counts.querySelector('input').focus();
+      });
+      actions.append(questionButton('Split evenly', () => accept(diners)), enterCounts,
+        questionButton('Change diners', () => {
+          changeDiners();
+          focusNextQuestion();
+        }));
+      updateCount();
+      questionControls.replaceChildren(hint, actions, counts);
+      focusNextQuestion();
+    }
+
+    function answerSplitQuestion(update) {
       update();
       cancelUpload();
       approved = false;
@@ -1461,9 +1549,9 @@
         ? 'Who had ' + itemLabel + '?' : question.text;
 
       if (question.kind === 'assignment' || question.kind === 'payer') {
-        const accept = ids => answerGuidedQuestion(() => {
+        const accept = (ids, portions) => answerSplitQuestion(() => {
           if (question.kind === 'payer') draft.payer = ids[0];
-          else item.assigned = [...ids];
+          else applyItemAssignment(item, ids, portions);
         });
         if (question.kind === 'payer') {
           const actions = document.createElement('div');
@@ -1478,7 +1566,12 @@
         const target = document.createElement('p');
         target.className = 'hint';
         target.textContent = 'Assign ' + itemLabel;
-        questionControls.append(target, assignmentPicker(selected, accept));
+        questionControls.append(target, assignmentPicker(selected, ids => {
+          confirmAssistedAssignment(item, ids, accept, () => {
+            questionControls.replaceChildren();
+            renderGuidedQuestion(question, ids);
+          });
+        }));
         return;
       }
 
@@ -1503,7 +1596,7 @@
             input.reportValidity();
             return;
           }
-          answerGuidedQuestion(() => {
+          answerSplitQuestion(() => {
             draft.diners = names.map(name => ({ id: 'd' + nextDinerNumber++, name }));
             draft.payer = '';
             for (const item of draft.items) item.assigned = [];
@@ -1515,12 +1608,12 @@
             input.reportValidity();
             return;
           }
-          answerGuidedQuestion(() => { draft[question.field] = (amount / 100).toFixed(2); });
+          answerSplitQuestion(() => { draft[question.field] = (amount / 100).toFixed(2); });
         }
       });
       if (question.field === 'tip') {
         answer.querySelector('.editor-actions').append(questionButton('No tip', () => {
-          answerGuidedQuestion(() => { draft.tip = '0.00'; });
+          answerSplitQuestion(() => { draft.tip = '0.00'; });
         }));
       }
       questionControls.append(answer);
@@ -1620,6 +1713,7 @@
       cancelQuestionPlan();
       splitProposed = false;
       splitMode = null;
+      proposedSplitDiners.clear();
       questionPlan = null;
       questionPlanError = '';
       descriptionInput.value = '';
@@ -1656,12 +1750,31 @@
       if (!namedIds.has(draft.payer)) {
         draft.payer = proposal.payer ? idsByName.get(proposal.payer.toLowerCase()) ?? '' : '';
       }
-      const assignments = new Map(proposal.assignments.map(assignment => [assignment.line_id, assignment.diners]));
+      const assignments = new Map(proposal.assignments.map(assignment => [assignment.line_id, assignment]));
+      proposedSplitDiners.clear();
       for (const [index, line] of lines.entries()) {
         const item = draft.items[index];
         const existing = item.assigned.filter(id => namedIds.has(id));
-        const proposed = assignments.get(line.line_id).map(name => idsByName.get(name.toLowerCase()));
-        item.assigned = existing.length ? existing : proposed.every(Boolean) ? proposed : [];
+        const assignment = assignments.get(line.line_id);
+        const proposed = assignment.diners.map(name => idsByName.get(name.toLowerCase()));
+        const ids = proposed.every(Boolean) ? proposed : [];
+        const even = assignment.split_evenly === true;
+        const grouped = ids.length > 1 && hasMultipleUnits(item);
+        const portions = Object.fromEntries((assignment.portions ?? []).map(({ diner, count }) =>
+          [idsByName.get(diner.toLowerCase()), String(count)]));
+        const hasCounts = grouped && !even && validAssistantPortions(item, ids, portions);
+        if (existing.length) {
+          item.assigned = existing;
+          const sameDiners = ids.length === existing.length && existing.every(id => ids.includes(id));
+          if (sameDiners && hasCounts && !unevenSplit(item)) applyItemAssignment(item, existing, portions);
+        } else if (!grouped || even) {
+          applyItemAssignment(item, ids);
+        } else if (hasCounts) {
+          applyItemAssignment(item, ids, portions);
+        } else {
+          applyItemAssignment(item, []);
+          proposedSplitDiners.set(item, ids);
+        }
       }
       splitProposed = true;
       approved = false;
