@@ -139,6 +139,15 @@
     .assignment-choices .choice { min-height: 52px; justify-content: flex-start; gap: .55rem; padding-inline: .75rem; }
     .assignment-choices .choice:has(:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 650; }
     .choice span, .receipt dt, tbody th, h1 { overflow-wrap: anywhere; }
+    .portions:empty { display: none; }
+    .portions { display: grid; gap: .45rem; margin-top: .6rem; }
+    .portions .text-button { justify-self: start; min-height: 36px; padding: 0 .1rem; border: 0; background: none; box-shadow: none;
+      color: var(--accent); font-size: .9rem; font-weight: 650; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+    .portion-row { display: grid; grid-template-columns: 1fr 5.5rem; align-items: center; gap: .6rem; }
+    .portion-row label { font-size: .95rem; font-weight: 500; overflow-wrap: anywhere; }
+    .portion-row.field { margin: 0; }
+    .portion-row input { text-align: center; }
+    .portions .hint[data-error] { color: var(--accent); font-weight: 650; }
 
     table { width: 100%; margin-top: 1rem; border-collapse: collapse; }
     th, td { padding: .68rem .25rem; border-bottom: 1px solid var(--line); text-align: right; }
@@ -848,6 +857,9 @@
         if (!Array.isArray(item.assigned) || !item.assigned.length || item.assigned.some(id => !ids.has(id))) {
           return 'Assign ' + item.name.trim() + ' to at least one diner.';
         }
+        if (unevenSplit(item) && item.assigned.some(id => !validPortion(item.portions[id]))) {
+          return 'Enter how many of ' + item.name.trim() + ' each person had, as a whole number of 1 or more.';
+        }
       }
       if ([bill.tax, bill.tip, bill.total].some(value => cents(value) === null)) {
         return 'Enter tax, tip, and receipt total as dollar amounts, using up to two decimal places.';
@@ -858,10 +870,25 @@
       return '';
     }
 
+    // An item is split by consumption when the payer entered how many each person had (e.g. 12, 7 and 7 margaritas).
+    // Otherwise everyone ticked on it pays the same share.
+    function unevenSplit(item) {
+      return Boolean(item.portions) && typeof item.portions === 'object' && item.assigned.length > 1;
+    }
+
+    function validPortion(value) {
+      return typeof value === 'string' && /^\d{1,4}$/.test(value.trim()) && Number(value) > 0;
+    }
+
+    function itemWeight(item, id) {
+      if (!item.assigned.includes(id)) return 0;
+      return unevenSplit(item) ? Number(item.portions[id].trim()) : 1;
+    }
+
     function calculateSplit(bill) {
       const food = bill.diners.map(() => 0);
       for (const item of bill.items) {
-        const shares = allocate(cents(item.price), bill.diners.map(({ id }) => Number(item.assigned.includes(id))));
+        const shares = allocate(cents(item.price), bill.diners.map(({ id }) => itemWeight(item, id)));
         shares.forEach((share, index) => { food[index] += share; });
       }
       const tax = allocate(cents(bill.tax), food);
@@ -1090,7 +1117,57 @@
       for (const [index, item] of draft.items.entries()) {
         const choices = itemFields.querySelector('[data-choices="' + index + '"]');
         choices.replaceChildren(...dinerChoices(item.assigned, index));
+        renderPortions(index);
       }
+    }
+
+    function portionNote(item) {
+      if (!unevenSplit(item)) return { text: '', error: false };
+      if (item.assigned.some(id => !validPortion(item.portions[id]))) {
+        return { text: 'Enter a whole number for each person.', error: true };
+      }
+      const counted = sum(item.assigned.map(id => Number(item.portions[id].trim())));
+      if (!validQuantity(item.quantity) || Number(item.quantity) === 1) {
+        return { text: counted + ' counted. Each person pays for their share of the ' + counted + '.', error: false };
+      }
+      const quantity = Number(item.quantity);
+      return counted === quantity
+        ? { text: counted + ' of ' + quantity + ' counted.', error: false }
+        : { text: counted + ' counted, but the receipt says ' + quantity + '. Shares still follow these numbers.', error: true };
+    }
+
+    function updatePortionNote(index) {
+      const note = itemFields.querySelector('[data-portion-note="' + index + '"]');
+      if (!note) return;
+      const { text, error } = portionNote(draft.items[index]);
+      note.textContent = text;
+      note.toggleAttribute('data-error', error);
+    }
+
+    function renderPortions(index) {
+      const box = itemFields.querySelector('[data-portions="' + index + '"]');
+      if (!box) return;
+      const item = draft.items[index];
+      if (item.assigned.length < 2) {
+        box.replaceChildren();
+        return;
+      }
+      if (!unevenSplit(item)) {
+        box.innerHTML = '<button type="button" class="text-button" data-uneven="' + index +
+          '">Split by how much each person had</button>';
+        return;
+      }
+      const rows = item.assigned.map(id => {
+        const dinerIndex = draft.diners.findIndex(diner => diner.id === id);
+        const name = draft.diners[dinerIndex]?.name.trim() || 'Diner ' + (dinerIndex + 1);
+        const inputId = 'portion-' + index + '-' + id;
+        return '<div class="portion-row field"><label for="' + inputId + '">How many ' + escapeHtml(name) + ' had</label>' +
+          '<input id="' + inputId + '" inputmode="numeric" maxlength="4" data-portion-item="' + index +
+          '" data-portion-id="' + id + '" value="' + escapeHtml(item.portions[id] ?? '') + '"></div>';
+      }).join('');
+      box.innerHTML = rows + '<p class="hint" aria-live="polite" data-portion-note="' + index + '"></p>' +
+        '<button type="button" class="text-button" data-even="' + index + '">Split evenly instead</button>';
+      updatePortionNote(index);
     }
 
     function renderDinerFields() {
@@ -1131,6 +1208,7 @@
           ${receiptFields}
           <p class="hint" id="assign-label-${index}">Assign to</p>
           <div class="choices" role="group" aria-labelledby="assign-label-${index}" data-choices="${index}"></div>
+          <div class="portions" data-portions="${index}"></div>
           <button type="button" class="secondary" data-remove-item="${index}" aria-label="Remove item ${index + 1}"
             ${draft.items.length === 1 ? 'disabled' : ''}>Remove item</button>
         </fieldset>`;
@@ -1724,15 +1802,21 @@
     }
 
     form.addEventListener('input', ({ target }) => {
-      const { diner, item, field, assign } = target.dataset;
-      if (diner !== undefined) {
+      const { diner, item, field, assign, portionItem, portionId } = target.dataset;
+      if (portionItem !== undefined) {
+        draft.items[portionItem].portions[portionId] = target.value;
+        updatePortionNote(portionItem);
+      } else if (diner !== undefined) {
         draft.diners.find(person => person.id === diner).name = target.value;
         renderDinerOptions();
       } else if (item !== undefined) {
         draft.items[item][field] = target.value;
+        if (field === 'quantity') updatePortionNote(item);
       } else if (assign !== undefined) {
         const assigned = draft.items[assign].assigned;
         draft.items[assign].assigned = target.checked ? [...assigned, target.value] : assigned.filter(id => id !== target.value);
+        if (draft.items[assign].portions && target.checked) draft.items[assign].portions[target.value] ??= '1';
+        renderPortions(Number(assign));
       } else if (target === payerField) {
         draft.payer = target.value;
       } else if (target === paidByMe) {
@@ -1750,6 +1834,23 @@
     });
 
     form.addEventListener('click', ({ target }) => {
+      if (target.dataset.uneven !== undefined) {
+        const index = Number(target.dataset.uneven);
+        const item = draft.items[index];
+        item.portions = Object.fromEntries(item.assigned.map(id => [id, '1']));
+        renderPortions(index);
+        itemFields.querySelector('[data-portion-item="' + index + '"]')?.select();
+        markEdited();
+        return;
+      }
+      if (target.dataset.even !== undefined) {
+        const index = Number(target.dataset.even);
+        delete draft.items[index].portions;
+        renderPortions(index);
+        itemFields.querySelector('[data-uneven="' + index + '"]')?.focus();
+        markEdited();
+        return;
+      }
       if (target.dataset.removeDiner !== undefined && draft.diners.length > 1) {
         const removed = target.dataset.removeDiner;
         draft.diners = draft.diners.filter(({ id }) => id !== removed);
@@ -2870,6 +2971,7 @@
             throw new Error('The bill changed since you asked. Ask again.');
           }
           draft.items[action.item_index].assigned = [...action.diner_ids];
+          delete draft.items[action.item_index].portions;
         } else {
           draft[action.field] = action.value;
         }

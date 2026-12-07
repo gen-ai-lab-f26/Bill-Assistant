@@ -36,6 +36,7 @@ All five checks use planned synthetic fixtures. A is the payer in every check. A
 | Date | App version | Result |
 | --- | --- | --- |
 | 2026-12-05 | Minimal UI commit, Node v24.16.0 | 5 of 5 passed: 1 (A, B, C $20.00), 2 (A, B, C $23.40; D, E $15.60), 3 (A $18.20, B $22.10, C $24.70), 4 (A $26.00, B $39.00), 5 (A $20.80, B $31.20). All reconcile to the receipt total. |
+| 2026-12-06 | Split-by-consumption fix, Node v24.16.0 | 8 of 8 passed. The five fixtures above unchanged, plus three new checks: 6. 26 margaritas ($260.00) had 12 / 7 / 7, with a $20.00 entrée each, $28.40 tax and $64.00 tip: J $180.42, M $115.99, W $115.99. 7. The same bill split evenly, the only option before the fix: J $137.48, M $137.47, W $137.45. 8. A blank count is refused ("Enter how many of Margaritas each person had…"), not guessed. All accepted bills reconcile to the receipt total ($412.40). Expected amounts were worked out by hand; for check 7 my first hand calculation put the leftover cents on the wrong people, and the corrected values match the app. |
 
 ### Assistant validation check
 
@@ -85,11 +86,14 @@ Run by Claude Code with `curl` against https://plata-phul.onrender.com, deployed
 
 ## 4. One real failure, and the fix
 
-- **What broke:**
-- **How we found it:**
-- **What we changed:**
-- **How we checked the fix:**
+- **What broke:** Plata could only split a shared item **evenly** among the people ticked on it. If a group shared 26 margaritas and one person had 12 while two others had 7 each, all three paid a third. On a $260.00 round with $20.00 entrées, $28.40 tax and $64.00 tip, the person who drank 12 paid $137.48 and each of the others paid about $137.47, instead of $180.42 and $115.99. That is about $43 too little for one person and $21.50 too much for each of the other two. The split code itself already handled uneven shares; the app just never let the payer enter them.
+- **How we found it:** Jamie noticed it on December 6, 2026, while preparing the demo video. Thinking through a night with a big round of drinks, there was no way to say who drank more, only who had "a margarita". No outside tester has hit it yet.
+- **What we changed:** When two or more people are ticked on an item, the editor now offers **Split by how much each person had**. It shows a "How many [name] had" box for each person, starting at 1. Shares of that item follow those counts, and tax and tip still follow each person's food total. If the receipt lists a quantity, a note says "26 of 26 counted" or warns when the counts don't match. A blank or zero count is refused with a clear message. **Split evenly instead** switches back. When the chat assistant changes who shared an item, that item goes back to an even split. Saved bills without counts work exactly as before.
+- **How we checked the fix:** `node tests/check_split.mjs` passed 8 of 8, including the margarita split, the same bill split evenly, and the refusal of a blank count (details in the split-math table above). The assistant check (16 of 16) and online-mode check (15 of 15) still pass. In the browser at 375×812, Claude Code split the sample bill's $18.00 wings 3 / 2 / 1 between A, B and C. Wings shares came out $9.00 / $6.00 / $3.00, totals $27.30 / $23.40 / $19.50, D and E unchanged at $15.60, and the split matched the $101.40 receipt. The counts survived editing and approving. A blank count was refused, and "Split evenly instead" returned everyone to $23.40. The test data was deleted afterward. **Not yet checked:** a real person using it on a real receipt.
 
 ## 5. Known limits
 
 *What it still can't do, or does badly. Say it before someone else finds it.*
+
+- Counts must be whole numbers, so "half a pitcher" has to be entered as, for example, 1 and 1 instead of 0.5.
+- The chat assistant can change *who* shared an item but not *how many* each person had; doing so resets that item to an even split.

@@ -93,9 +93,13 @@ After you approve a bill you paid, Plata waits for the delay on your profile (5 
 
 The round button in the corner opens a chat. Ask about your bills, balances or profile ("Who still owes me?", "Dan didn't have wings"). The server sends your question, your profile, the open bill and up to 30 saved receipts (names, items and amounts) to OpenRouter. The assistant can propose five kinds of change: mark someone paid, undo a payment, change who had an item, set the subtotal, tax, tip or total, and update your profile. The server drops any proposal that doesn't match real receipts, diners or valid values, and the app shows each remaining one as a card you must **Confirm**. The app's own code recalculates every split.
 
+### Splitting by how much each person had
+
+When two or more people share an item, tap **Split by how much each person had** under it and enter a count for each person, for example 12, 7 and 7 of 26 margaritas. Each person pays for their part of that item, and tax and tip follow. If the receipt lists a quantity, Plata shows whether the counts add up to it. **Split evenly instead** goes back to equal shares.
+
 ### Checking the split math
 
-Run `node tests/check_split.mjs` (Node 18 or later). It runs the five fixtures from `TEST_LOG.md` against the app's own split functions and prints PASS or FAIL for each. It checks the arithmetic only, not receipt reading or the AI's questions.
+Run `node tests/check_split.mjs` (Node 18 or later). It runs the five fixtures from `TEST_LOG.md`, plus three checks of splitting by consumption, against the app's own split functions and prints PASS or FAIL for each. It checks the arithmetic only, not receipt reading or the AI's questions.
 
 Run `python3 tests/check_assistant.py` to check that the chat assistant's server code rejects malformed requests and drops proposed changes that don't match real data. It needs no API key and makes no network calls.
 

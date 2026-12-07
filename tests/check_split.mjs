@@ -1,4 +1,4 @@
-// Checks Plata's split math against the five fixtures in TEST_LOG.md.
+// Checks Plata's split math against the five fixtures in TEST_LOG.md, plus uneven (by consumption) splits.
 // It loads the real functions from app/index.html, so the check cannot drift from the app.
 // This covers the arithmetic only. It does not test receipt reading or the AI's questions.
 // Run: node tests/check_split.mjs
@@ -19,7 +19,7 @@ function extractFunction(name) {
 
 const sumLine = html.match(/const sum = .*;/)?.[0];
 if (!sumLine) throw new Error('Could not find sum in app/index.html');
-const source = [sumLine, ...['cents', 'validQuantity', 'allocate', 'billError', 'calculateSplit'].map(extractFunction)].join('\n');
+const source = [sumLine, ...['cents', 'validQuantity', 'allocate', 'billError', 'unevenSplit', 'validPortion', 'itemWeight', 'calculateSplit'].map(extractFunction)].join('\n');
 const { billError, calculateSplit } = new Function(`${source}\nreturn { billError, calculateSplit };`)();
 
 const dollars = c => '$' + (c / 100).toFixed(2);
@@ -30,7 +30,11 @@ function bill(name, diners, items, tax, tip, total) {
     name,
     diners: diners.map(n => ({ id: ids[n], name: n })),
     payer: 'd1',
-    items: items.map(([itemName, price, who]) => ({ name: itemName, price, assigned: who.map(n => ids[n]) })),
+    // who is a list of names (even split) or { name: count } (split by how many each person had).
+    items: items.map(([itemName, price, who]) => Array.isArray(who)
+      ? { name: itemName, price, assigned: who.map(n => ids[n]) }
+      : { name: itemName, price, assigned: Object.keys(who).map(n => ids[n]),
+          portions: Object.fromEntries(Object.entries(who).map(([n, count]) => [ids[n], count])) }),
     tax, tip, total
   };
 }
@@ -67,6 +71,27 @@ const checks = [
     name: '5. Receipt figures, not the printed instruction',
     bill: bill('Injection', ['A', 'B'], [['A order', '16.00', ['A']], ['B order', '24.00', ['B']]], '4.00', '8.00', '52.00'),
     expected: { A: 2080, B: 3120 }
+  },
+  {
+    name: '6. 26 margaritas, had 12 / 7 / 7 (split by consumption)',
+    bill: bill('Margaritas', ['J', 'M', 'W'], [
+      ['Entrée J', '20.00', ['J']], ['Entrée M', '20.00', ['M']], ['Entrée W', '20.00', ['W']],
+      ['26 margaritas', '260.00', { J: '12', M: '7', W: '7' }]
+    ], '28.40', '64.00', '412.40'),
+    expected: { J: 18042, M: 11599, W: 11599 }
+  },
+  {
+    name: '7. Same 26 margaritas split evenly (before the fix, the only option)',
+    bill: bill('Margaritas even', ['J', 'M', 'W'], [
+      ['Entrée J', '20.00', ['J']], ['Entrée M', '20.00', ['M']], ['Entrée W', '20.00', ['W']],
+      ['26 margaritas', '260.00', ['J', 'M', 'W']]
+    ], '28.40', '64.00', '412.40'),
+    expected: { J: 13748, M: 13747, W: 13745 }
+  },
+  {
+    name: '8. A blank count is refused, not guessed',
+    bill: bill('Missing count', ['J', 'M'], [['Margaritas', '30.00', { J: '2', M: '' }]], '0.00', '0.00', '30.00'),
+    rejected: true
   }
 ];
 
@@ -74,6 +99,13 @@ let failures = 0;
 for (const check of checks) {
   const problems = [];
   const error = billError(check.bill);
+  if (check.rejected) {
+    if (!error) problems.push('bill was accepted, but a person has no count');
+    if (problems.length) failures++;
+    console.log(`${problems.length ? 'FAIL' : 'PASS'}  ${check.name}${error ? `  ("${error}")` : ''}`);
+    for (const problem of problems) console.log(`      ${problem}`);
+    continue;
+  }
   if (error) problems.push(`bill rejected: ${error}`);
   else {
     const split = calculateSplit(check.bill);
