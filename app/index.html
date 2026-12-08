@@ -572,9 +572,9 @@
       <button type="button" id="new-receipt">New receipt</button>
     </div>
     <section class="card editor" id="entry-panel" aria-labelledby="entry-heading">
-      <h2 id="entry-heading">Start a bill</h2>
-      <p class="hint">Snap the receipt or pick a photo, and Plata fills in the bill using OpenRouter.</p>
-      <div class="editor-actions">
+      <h2 id="entry-heading" tabindex="-1">Start a bill</h2>
+      <p class="hint" id="bill-start-hint">Snap the receipt or pick a photo, and Plata fills in the bill using OpenRouter.</p>
+      <div class="editor-actions" id="bill-start-actions">
         <button type="button" id="take-photo">Take photo</button>
         <input type="file" id="receipt-camera" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
         <button type="button" class="secondary" id="upload-receipt">Upload receipt</button>
@@ -590,6 +590,7 @@
       <div class="editor-actions" id="split-modes" hidden>
         <button type="button" id="guided-start">Start AI questions</button>
         <button type="button" class="secondary" id="describe-start">Describe the split</button>
+        <button type="button" class="secondary" id="split-manual" hidden>Continue manually</button>
       </div>
       <form class="split-assist" id="describe-split" hidden>
         <h3>Describe the split</h3>
@@ -912,6 +913,7 @@
     const followUpTone = $('#follow-up-tone');
     const followUpNotes = $('#follow-up-notes');
     const entryPanel = $('#entry-panel');
+    const entryHeading = $('#entry-heading');
     const splitPanel = $('#split-panel');
     const form = $('#bill-form');
     const dinerFields = $('#diner-fields');
@@ -938,6 +940,7 @@
     const profileKey = 'plata:profile:v1';
     let profile = loadProfile();
     const uploadStatus = $('#upload-status');
+    const photoDetails = $('#receipt-photo');
     const photoPreview = $('#receipt-preview');
     const photoDialog = $('#photo-dialog');
     const describeForm = $('#describe-split');
@@ -947,6 +950,7 @@
     const splitModes = $('#split-modes');
     const guidedStart = $('#guided-start');
     const describeStart = $('#describe-start');
+    const splitManual = $('#split-manual');
     const splitQuestion = $('#split-question');
     const questionControls = $('#split-question-controls');
 
@@ -1288,6 +1292,7 @@
       describeStatus.textContent = message;
       describeStatus.toggleAttribute('data-error', error);
       describeStatus.hidden = !message;
+      splitManual.hidden = !error;
     }
 
     function cancelSplitRequest() {
@@ -1313,47 +1318,54 @@
     }
 
     function focusNextQuestion() {
-      if (splitQuestion.hidden) form.querySelector('button[type="submit"]').focus();
-      else splitQuestion.focus();
+      if (receiptsPanel.hidden || entryPanel.hidden) return;
+      if (!form.hidden) entryHeading.focus();
+      else if (!splitQuestion.hidden) splitQuestion.focus();
     }
 
     function renderSplitAssist(selected = []) {
-      const eligible = !editingSaved && draft.receiptImported && draft.items.some(item => item.name.trim());
       const guided = splitMode === 'guided';
-      splitModes.hidden = !eligible;
+      const question = form.hidden && guided && questionPlan ? nextPlannedQuestion() : null;
+      const proposed = form.hidden && splitMode === 'describe' && splitProposed;
+      const itemIndex = proposed ? draft.items.findIndex(item => item.name.trim() && !item.assigned.length) : -1;
+      const needsDiners = proposed && draft.diners.some(diner => !diner.name.trim());
+      if (form.hidden && ((guided && questionPlan && !question) ||
+          (proposed && (needsDiners || (draft.payer && itemIndex === -1))))) {
+        form.hidden = false;
+        cancelQuestionPlan();
+      }
+
+      const imported = Boolean(draft.receiptImported);
+      const assisting = imported && form.hidden;
+      entryHeading.textContent = assisting ? 'Choose how to split' : imported ? 'Review receipt details' : 'Start a bill';
+      $('#bill-start-hint').hidden = imported;
+      $('#bill-start-actions').hidden = assisting;
+      $('#blank-bill').textContent = form.hidden ? 'Enter manually' : 'Start blank bill';
+      photoDetails.hidden = assisting || !photoUrl;
+      splitModes.hidden = !assisting;
       guidedStart.hidden = guided && Boolean(questionPlan || questionPlanRequest);
       guidedStart.textContent = guided && questionPlanError ? 'Retry loading questions' : 'Start AI questions';
       describeStart.hidden = splitMode === 'describe';
-      describeForm.hidden = !eligible || splitProposed || splitMode !== 'describe';
+      describeForm.hidden = !assisting || splitProposed || splitMode !== 'describe';
       splitQuestion.hidden = true;
       questionControls.replaceChildren();
-      if (!eligible) return;
+      if (!assisting) {
+        setDescribeStatus('');
+        return;
+      }
       if (guided) {
-        if (questionPlan) {
-          const question = nextPlannedQuestion();
-          setDescribeStatus(question ? '' : billError(draft) || 'Check the bill below, then select Review split.');
-          if (question) renderGuidedQuestion(question, selected);
+        if (question) {
+          setDescribeStatus('');
+          renderGuidedQuestion(question, selected);
         } else {
           setDescribeStatus(questionPlanError || 'Preparing your receipt questions…', Boolean(questionPlanError));
         }
         return;
       }
-      if (!splitProposed) return;
-
-      const blank = draft.diners.find(diner => !diner.name.trim());
-      const index = draft.items.findIndex(item => !item.assigned.length);
-      if (!blank && draft.payer && index === -1) {
-        setDescribeStatus('Check the proposed split below, then select Review split.');
-        return;
-      }
+      if (!proposed) return;
       splitQuestion.hidden = false;
       setDescribeStatus('');
       const title = $('#split-question-text');
-      if (blank) {
-        title.textContent = 'Who ate?';
-        questionControls.append(questionButton('Edit diners', () => $('#name-' + blank.id).focus()));
-        return;
-      }
       if (!draft.payer) {
         title.textContent = 'Who paid?';
         const buttons = document.createElement('div');
@@ -1370,16 +1382,11 @@
         return;
       }
 
-      const item = draft.items[index];
+      const item = draft.items[itemIndex];
       const name = item.name.trim();
-      if (!name) {
-        title.textContent = 'What is receipt item ' + (index + 1) + '?';
-        questionControls.append(questionButton('Edit item name', () => $('#item-name-' + index).focus()));
-        return;
-      }
       const price = cents(item.price);
       const sameName = draft.items.filter(line => line.name.trim().toLowerCase() === name.toLowerCase());
-      const lineNumber = sameName.length > 1 ? ' · item ' + (index + 1) : '';
+      const lineNumber = sameName.length > 1 ? ' · item ' + (itemIndex + 1) : '';
       const assignmentTitle = 'Who had ' + name + (price === null ? '' : ' (' + dollars(price) + ')') + lineNumber + '?';
       const accept = (ids, portions) => answerSplitQuestion(() => applyItemAssignment(item, ids, portions));
       const showPicker = ids => {
@@ -1482,7 +1489,7 @@
         const counted = portionTotal(diners, portions);
         const quantity = Number(item.quantity);
         let message = counted + ' of ' + quantity + ' assigned.';
-        if (!Number.isInteger(quantity)) message += ' Confirm the receipt quantity in the bill editor or choose an even split.';
+        if (!Number.isInteger(quantity)) message += ' Choose an even split to continue. You can correct the receipt quantity during review.';
         else if (diners.some(id => !validPortion(portions[id]))) message += ' Enter a whole number of 1 or more for each diner.';
         else if (counted < quantity) message += ' Assign the remaining quantity before continuing.';
         else if (counted > quantity) message += ' Reduce the counts to match the receipt before continuing.';
@@ -1673,6 +1680,13 @@
       renderSplitAssist();
       if (!describeForm.hidden) descriptionInput.focus();
     });
+    splitManual.addEventListener('click', () => {
+      cancelSplitRequest();
+      cancelQuestionPlan();
+      form.hidden = false;
+      renderSplitAssist();
+      focusNextQuestion();
+    });
 
     function renderEditor() {
       nextDinerNumber = Math.max(...draft.diners.map(({ id }) => Number(id.slice(1)))) + 1;
@@ -1680,7 +1694,6 @@
       receiptDateField.value = draft.receiptDate ?? '';
       paidByMe.checked = draft.paidByMe !== false;
       for (const [key, field] of Object.entries(moneyFields)) field.value = draft[key] ?? '';
-      $('#blank-bill').textContent = form.hidden ? 'Enter manually' : 'Start blank bill';
       renderDinerFields();
       renderItemFields();
       renderDinerOptions();
@@ -1717,7 +1730,7 @@
       editingSaved = Boolean(saved);
       approved = editingSaved;
       draftDirty = !saved && Boolean(bill.receiptImported);
-      form.hidden = false;
+      form.hidden = !saved && Boolean(bill.receiptImported) && bill.items.some(item => item.name.trim());
       setPhoto(null);
       setUploadStatus('');
       renderEditor();
@@ -1832,9 +1845,8 @@
       photoUrl = file ? URL.createObjectURL(file) : null;
       if (photoUrl) photoPreview.src = photoUrl;
       else photoPreview.removeAttribute('src');
-      const photo = $('#receipt-photo');
-      photo.hidden = !photoUrl;
-      photo.open = false;
+      photoDetails.hidden = form.hidden || !photoUrl;
+      photoDetails.open = false;
     }
 
     function cancelUpload() {
@@ -1894,10 +1906,13 @@
         }
         replaceDraft(billFromReceipt(receipt));
         setPhoto(file.slice(0, file.size, mediaType));
-        setUploadStatus(receipt.items.length
-          ? 'Receipt loaded. Start AI questions, describe the split, or edit the bill below.'
-          : 'No item lines were readable. Try a clearer photo or fill in the item details.');
-        if (receipt.items.length) prepareQuestionPlan();
+        if (form.hidden) {
+          if (!receiptsPanel.hidden) guidedStart.focus();
+          prepareQuestionPlan();
+        } else {
+          setUploadStatus('No item names were readable. Try a clearer photo or fill in the item details.');
+          focusNextQuestion();
+        }
       } catch (error) {
         if (receiptUpload === controller) setUploadStatus(error.message || 'Receipt upload failed. Try again or enter it manually.', true);
       } finally {
