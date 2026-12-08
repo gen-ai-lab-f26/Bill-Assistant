@@ -12,6 +12,8 @@ We’re starting with NYU students who regularly cover a group bill and collect 
 
 ## See it work
 
+[Watch the Plata demo](https://drive.google.com/file/d/1qD_Ygnm-gmSeWo2Im-udqdTH7rYWl-DX/view?usp=drive_link)
+
 ![Plata splitting the sample shared-wings dinner. A, B and C owe $23.40 each, and D and E owe $15.60 each, totaling $101.40.](demo.png)
 
 *The built-in sample bill shows a $101.40 dinner with wings shared by three of five diners.*
