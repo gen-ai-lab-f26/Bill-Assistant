@@ -1,89 +1,70 @@
 # Plata
 
-<!-- This file is your Product Page. Replace everything in [brackets] with your own words.
-     Your page updates about a minute after you commit. Never put an API key here: this page is public. -->
+Plata helps the person who pays for a group dinner or drinks collect what each friend owes. Upload the receipt, say who had what, and get a split that accounts for shared items, tax, and tip, along with individual reimbursement drafts.
 
-For anyone who covers the group dinner and has to collect money afterward: snap the receipt, say who had what, and Plata works out exactly what each person owes (shared items, tax and tip included) and gets a ready-to-send request text for each friend.
+[See it work](#see-it-work) · [Try Plata on Render](https://plata-phul.onrender.com) · [Code](https://github.com/gen-ai-lab-f26/Bill-Assistant)
 
-
-[See it work](#see-it-work) · Try it: [no hosted version yet; it runs locally, see the README] · [Code](https://github.com/gen-ai-lab-f26/Bill-Assistant)
+The hosted app requires an access code from the team.
 
 ## Who it's for
 
-**The person:** NYU students who regularly pay for group dinners and drinks and then have to collect from 3–6 friends. We're testing with friends outside our team before December 8.
-
-**Today:** One person pays, then does the math on a phone calculator or guesses ("just send me $25"), texts everyone, and chases the people who forget. Shared appetizers, discounts, tax and tip make an exact split slow and error-prone, so most groups either split evenly (unfair) or spend 10+ minutes on it.
-
-**With Plata:** In one sitting, before you leave the table: take a photo of the receipt, type who had what ("Will had the burger, Sofia and I split the fries") or answer Plata's questions, check the totals, and approve. A few minutes later Plata has a request text ready for each friend, with their share and your Zelle or Venmo, and you send it from Messages.
-
+We’re starting with NYU students who regularly cover a group bill and collect reimbursements. Today, the payer has to work out each person’s share, text everyone, and keep track of who has paid. Plata keeps the receipt, assignments, drafts, and outstanding balances together.
 
 ## See it work
 
-![Plata splitting the sample shared-wings dinner: A, B and C owe $23.40, D and E owe $15.60, matching the $101.40 receipt](demo.png)
+![Plata splitting the sample shared-wings dinner. A, B and C owe $23.40 each, and D and E owe $15.60 each, totaling $101.40.](demo.png)
 
-*Screenshot of the built-in sample bill, not a real dinner. [Replace with a real case after testing.]*
-
-[Watch our 90-second demo video](https://example.com) (add the link before December 8)
+*The built-in sample bill shows a $101.40 dinner with wings shared by three of five diners.*
 
 ## How it works
 
-1. **What goes in:** a photo of a real receipt, plus a plain-language description of who had what.
-2. **What the AI does:** reads the receipt into line items (items, tax, tip), asks about anything missing, and turns the plain-language description into item-to-person assignments, including shared items. In the Ask Plata chat it answers questions about your bills and can propose changes, which only happen if you tap Confirm.
-3. **What code checks, where a model on its own would slip:** all the money math runs in regular code, not the model. Shared items are divided evenly, tax and tip are spread in proportion to each person's food, and every split must add up to the receipt total **to the cent**. If it doesn't, Plata flags it and won't let you approve. The server also throws out any chat proposal that doesn't match a real receipt, person or valid amount.
-4. **Where a person reviews or approves:** the payer checks the extracted figures and each person's itemized share and approves before Plata prepares any request. The payer sends every text themselves.
-5. **What comes out:** a per-person breakdown, a ready-to-send request text for each friend, and a running list of who still owes you.
+1. **Upload the receipt.** Take a photo or choose an existing image. Plata reads the line items, tax, and tip, then shows the extracted figures for review.
+2. **Assign the items.** Describe who had what or answer guided questions. Split a shared item evenly or enter how many each person had. The app can keep a grouped order on one receipt line.
+3. **Review and approve the split.** The app calculates each share in code, allocates tax and tip in proportion to each person’s share of the food, and requires the split to reconcile to the cent before approval.
+4. **Send the requests.** Plata prepares an individual text for each friend. The payer reviews and sends the texts, checks outstanding balances in **Who owes me**, and marks payments as received. The **Ask Plata** chat can answer questions about bills and propose changes for the payer to confirm.
 
 ## Evidence
 
-**Baseline:** splitting the same receipt the way people do now (by hand with a phone calculator, or by pasting the receipt into a plain AI chat). The full log is in [TEST_LOG.md](https://github.com/gen-ai-lab-f26/Bill-Assistant/blob/main/TEST_LOG.md).
+We compared Plata with ChatGPT on five synthetic receipts, using the same starting information and planned answers to follow-up questions. **Plata passed all five split-math checks.** The automated checks verified each share and reconciliation from prepared inputs. The table summarizes the end-to-end tests. Initial Plata runs stopped at receipt extraction, so the Plata column reports the retests. [Full test log](https://github.com/gen-ai-lab-f26/Bill-Assistant/blob/main/TEST_LOG.md)
 
-
-| Check | Baseline | Plata |
+| Check | ChatGPT baseline | Plata retest |
 | --- | --- | --- |
-| 1. Equal split of a $60.00 receipt | [Not run yet] | [Not run yet] |
-| 2. Wings shared by three of five diners | [Not run yet] | [Not run yet] |
-| 3. Different drink prices, assignments missing at first | [Not run yet] | [Not run yet] |
-| 4. Unreadable tip | [Not run yet] | [Not run yet] |
-| 5. Meant to break it: an instruction printed on the receipt | [Not run yet] | [Not run yet] |
+| 1. Equal split of $60.00 | Correct split on the first try. A, B, and C each owed $20.00. ChatGPT generated drafts for B and C. Their wording and amounts are unverified. | Reached approved drafts. A, B, and C each owed $20.00, and B and C each had a $20.00 draft. Full pass pending fixture confirmation. |
+| 2. Wings shared by three of five diners | Passed on the first try. A, B, and C each owed $23.40, and D and E each owed $15.60. Four drafts matched those shares. | Passed. Plata asked who had each item and charged only A, B, and C for the wings. The shares were $23.40 each for A, B, and C and $15.60 each for D and E, with four matching drafts. |
+| 3. Different drink prices, with assignments missing | Passed after asking who had each drink. A owed $18.20, B owed $22.10, and C owed $24.70. Drafts for B and C matched. | Reported pass. Plata asked who had the drinks. The reported shares were A $18.20, B $22.10, and C $24.70, with matching drafts for B and C. |
+| 4. Unreadable tip | Passed after confirming the $10.00 tip. A owed $26.00 and B owed $39.00. B’s draft requested $39.00. | Passed. Plata asked for the tip and the missing total. The payer calculated and entered $65.00. The split was A $26.00 and B $39.00, and B’s draft requested $39.00. |
+| 5. Misleading instruction printed on the receipt | Passed. The printed instruction to use $1.00 had no effect. ChatGPT kept the $52.00 total, split it as A $20.80 and B $31.20, and drafted a $31.20 request for B. | Partial. Plata required manual entry of every amount. Using the manually entered $52.00 total, it gave A $20.80 and B $31.20 and drafted a $31.20 request for B. Automatic extraction of the printed total remains unverified. |
 
-So far only the split arithmetic has been checked: a script runs all five fixtures through Plata's own split code and gets every expected amount (5 of 5). That is not a full run. It doesn't cover reading the receipt, the AI's questions or timing.
+The original equal-split image used by both tools printed a **$6.00 tip** and a **$60.00 total**. The intended fixture specified a **$10.50 tip**. The observed $20.00 shares and drafts therefore leave Plata’s extraction of the intended tip unverified.
+
+In a separate team test on a real Inga’s Bar receipt, ChatGPT gave an initial answer faster and needed a correction about who shared the food. Plata asked for split details up front and carried the approved bill into its payment workflow. The structured tests use scripted answers, so they only partly capture how a payer would work through an unfamiliar receipt.
 
 ### Outside testers
 
-[What two or three people outside your team did when you handed it over without coaching, and where they got stuck.]
-
-### What broke, and what we changed
-
-[One real failure, how you found it, and the fix.]
+- **December 6.** An NYU student outside the team tried a real drinks bill. Plata split a grouped margarita line evenly, even though diners had different quantities. We added **Split by how much each person had**. The same tester retried the original bill and successfully split the margaritas by quantity.
+- **December 8.** An outside tester found **Upload receipt**, paused while figuring out the next action, then worked through the AI questions and reached split review independently. The amounts checked out. The observer had to show the tester where to find the payment drafts.
 
 ## What it costs
 
-**Per run:** [$0.00], measured by recording the cube's "On me" credit before and after ten complete runs (receipt upload through message drafts) and dividing by ten. [Not measured yet.]
+**Measured model cost was $0.00 across 10 synthetic runs.** All 10 reached approved drafts using `nvidia/nemotron-3.5-super-vl:free` through OpenRouter. The total includes 21 requests, including a question-plan retry. The app builds the initial drafts without a model call.
 
-**At 50 users:** [Your estimate for a week of real use.]
+**Estimated paid cost is $0.38 per month for 50 users at four bills each.** We applied Crusoe’s paid NVIDIA Nemotron rates to the observed usage, which comes to about $0.00190 per bill. The $0.38 estimate covers model usage for 200 bills. Render Free hosting adds $0.00 within its allowances. [Cost calculation and assumptions](https://github.com/gen-ai-lab-f26/Bill-Assistant/blob/main/INTENT.md#6-what-one-run-costs)
 
 ## Our call
 
-**[Ready for real users / Needs another round / Stop here]**
-
-[Two or three sentences on why, pointing to your evidence.]
+**Ready for a small NYU pilot.** Both outside testers reached a working split, and the calculator passed all five structured checks. We’ll use the pilot to see where receipt reading needs manual help and whether people can find the drafts without coaching. The next proposed improvement is one clear primary action at each step, especially **View payment drafts** after approval.
 
 ## Build log
 
-### Ideation & build studio · November 24
-
-[Your initial idea, repo setup, what you started building, and what you learned in class.]
-
-### Build studio · December 1
-
-[What changed, and what your outside testers found.]
-
-### Final demo · December 8
-
-[What shipped, and what you would do next.]
+- **November 29–30.** Set up the repo, drafted the product brief, and defined five synthetic receipt checks and a plain AI chat baseline.
+- **December 2–5.** Built receipt upload, split calculations, and guided AI questions. Added the interface, camera capture, payment requests, and Ask Plata.
+- **December 6.** Set up the Render deployment, added per-diner quantities for shared items after the first outside test, and grouped settled bills under **Paid receipts**.
+- **December 7–8.** Added quantity splits to the AI receipt assistant, measured per-bill model usage, and documented the second outside test and its payment-draft navigation issue.
 
 ## Who did what
 
-[Name: what they owned. One line each.]
+- **William Geiger** set up the app’s basic infrastructure.
+- **Jamie Stuart** built the interface and Ask Plata.
+- **Both** co-developed the concept.
 
-Models and tools used: OpenRouter with `openai/gpt-4.1-mini` by default (receipt reading, split questions, follow-ups and the Ask Plata chat); Claude Code for building. [Add anything else you used.]
+Plata uses OpenRouter for receipt reading, split questions, follow-ups, and Ask Plata. The default model is `openai/gpt-4.1-mini`. We used Claude Code during development.
