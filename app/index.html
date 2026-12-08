@@ -1472,7 +1472,6 @@
       actions.className = 'editor-actions';
       const counts = document.createElement('form');
       counts.className = 'portions';
-      counts.hidden = true;
       const portions = {};
       const index = draft.items.indexOf(item);
       counts.innerHTML = portionFields({ assigned: diners, portions }, index, 'assistant-portion') +
@@ -1482,7 +1481,7 @@
       const updateCount = () => {
         const counted = portionTotal(diners, portions);
         const quantity = Number(item.quantity);
-        let message = counted + ' of ' + quantity + ' counted.';
+        let message = counted + ' of ' + quantity + ' assigned.';
         if (!Number.isInteger(quantity)) message += ' Confirm the receipt quantity in the bill editor or choose an even split.';
         else if (diners.some(id => !validPortion(portions[id]))) message += ' Enter a whole number of 1 or more for each diner.';
         else if (counted < quantity) message += ' Assign the remaining quantity before continuing.';
@@ -1500,19 +1499,14 @@
         event.preventDefault();
         if (validAssistantPortions(item, diners, portions)) accept(diners, portions);
       });
-      const enterCounts = questionButton('Enter how many each person had', () => {
-        counts.hidden = false;
-        enterCounts.hidden = true;
-        counts.querySelector('input').focus();
-      });
-      actions.append(questionButton('Split evenly', () => accept(diners)), enterCounts,
+      actions.append(questionButton('Split evenly', () => accept(diners)),
         questionButton('Change diners', () => {
           changeDiners();
           focusNextQuestion();
         }));
       updateCount();
-      questionControls.replaceChildren(hint, actions, counts);
-      focusNextQuestion();
+      questionControls.replaceChildren(hint, counts, actions);
+      counts.querySelector('input').focus();
     }
 
     function answerSplitQuestion(update) {

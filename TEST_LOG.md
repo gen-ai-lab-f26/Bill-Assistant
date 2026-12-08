@@ -96,8 +96,10 @@ Run by Claude Code with `curl` against https://plata-phul.onrender.com, deployed
 | Tester (role, not name) | Date | What they tried | Where they got stuck | What we changed |
 | --- | --- | --- | --- | --- |
 | NYU student outside the team | December 6, 2026 | Split a drinks bill they had paid the previous Thursday. Some diners ordered both margaritas and beer, and people had different numbers of margaritas. | Plata split the grouped margarita line evenly and gave the tester no way to enter how many each diner had. | Added **Split by how much each person had**. The same tester retried the bill and successfully split the margaritas by each diner's quantity. |
+| Outside tester | December 8, 2026 | Found and used **Upload receipt** correctly. Paused at the AI questions while figuring out what to click, then continued on their own. Once they started answering, they moved through the questions quickly. They reached split review independently, and the amounts checked out. | After reviewing the split, the tester could not tell how to reach the payment drafts. The observer stepped in and showed them where to find the draft texts. | — |
 | | | | | |
-| | | | | |
+
+**December 8 observation and proposed improvement.** The main friction was figuring out which action to take next. Once the tester knew what to do, answering the questions was straightforward. Give each step one clear primary action, especially an explicit **View payment drafts** action after the split is approved.
 
 ## 4. One real failure, and the fix
 
