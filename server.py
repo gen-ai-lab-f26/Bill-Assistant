@@ -13,6 +13,7 @@ import threading
 import time
 from datetime import date, datetime, timezone
 from http import HTTPStatus
+from http.client import IncompleteRead
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -26,6 +27,7 @@ MAX_PHOTO_BYTES = 8 * 1024 * 1024
 MAX_SPLIT_BYTES = 64 * 1024
 MAX_DESCRIPTION_LENGTH = 3000
 MAX_ITEMS = 60
+RECEIPT_COMPLETION_TOKENS = 10000
 MONEY_FIELDS = ("subtotal", "tax", "tip", "total")
 CONFIG_NAMES = {"OPENROUTER_API_KEY", "OPENROUTER_MODEL", "PLATA_ACCESS_CODE", "PLATA_DAILY_LIMIT", "PLATA_PUBLIC_HOSTS"}
 PUBLIC_DEFAULT_DAILY_LIMIT = 100
@@ -254,10 +256,66 @@ def openrouter_tls_context():
     return context
 
 
-def structured_completion(api_key, model, prompt, content, schema_name, schema):
+def completion_choice(completion):
+    choices = completion.get("choices") if isinstance(completion, dict) else None
+    if isinstance(choices, list) and choices and isinstance(choices[0], dict):
+        return choices[0]
+    return {}
+
+
+def log_receipt_failure(model, attempt, status, headers, completion, failure):
+    def field(value):
+        # Metadata can come from an upstream provider. Exclude free text and credentials.
+        if isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_./: ()-]{1,160}", value):
+            if not value.lower().startswith("sk-"):
+                return value
+        return None
+
+    def object_field(value, name):
+        field_value = value.get(name) if isinstance(value, dict) else None
+        return field_value if isinstance(field_value, dict) else {}
+
+    completion = completion if isinstance(completion, dict) else {}
+    choice = completion_choice(completion)
+    content = object_field(choice, "message").get("content")
+    content_state = None
+    if choice:
+        if content is None or isinstance(content, str) and not content.strip():
+            content_state = "empty"
+        else:
+            try:
+                json.loads(content)
+                content_state = "json"
+            except (ValueError, TypeError, RecursionError):
+                content_state = "invalid_json"
+    usage = object_field(completion, "usage")
+    tokens = {name: usage.get(name) for name in ("prompt_tokens", "completion_tokens", "total_tokens")}
+    tokens["reasoning_tokens"] = object_field(usage, "completion_tokens_details").get("reasoning_tokens")
+    metadata = object_field(object_field(completion, "error"), "metadata")
+    generation_id = field(completion.get("id"))
+    print(json.dumps({
+        "event": "receipt_extraction_failure",
+        "attempt": attempt,
+        "upstream_status": status,
+        "configured_model": field(model),
+        "returned_model": field(completion.get("model")),
+        "provider": field(completion.get("provider")) or field(metadata.get("provider_name")),
+        "request_id": field(headers.get("X-Request-ID")) or generation_id,
+        "generation_id": generation_id,
+        "finish_reason": field(choice.get("finish_reason")),
+        "native_finish_reason": field(choice.get("native_finish_reason")),
+        "usage": {name: value if type(value) is int and value >= 0 else None for name, value in tokens.items()},
+        "completion_budget": RECEIPT_COMPLETION_TOKENS,
+        "content_state": content_state,
+        "failure": failure,
+    }), file=sys.stderr, flush=True)
+
+
+def structured_completion(api_key, model, prompt, content, schema_name, schema, *, take_retry=None):
     if not api_key or api_key == "sk-or-v1-replace-with-your-key":
         raise ReceiptError(HTTPStatus.SERVICE_UNAVAILABLE, "Set OPENROUTER_API_KEY in .env and restart Plata to use OpenRouter.")
 
+    is_receipt = schema_name == "receipt"
     payload = {
         "model": model,
         "messages": [
@@ -269,39 +327,83 @@ def structured_completion(api_key, model, prompt, content, schema_name, schema):
         }},
         "provider": {"require_parameters": True},
         "temperature": 0,
-        "max_completion_tokens": 5000,
+        "max_completion_tokens": RECEIPT_COMPLETION_TOKENS if is_receipt else 5000,
     }
     request = Request(OPENROUTER_URL, data=json.dumps(payload).encode("utf-8"), headers={
         "Authorization": f"Bearer {api_key}", "Content-Type": "application/json",
     })
-    try:
-        with urlopen(request, timeout=75, context=openrouter_tls_context()) as response:
-            completion = json.load(response)
-        choice = completion["choices"][0]
-        if choice["finish_reason"] != "stop":
-            raise ValueError("Incomplete response")
-        return json.loads(choice["message"]["content"])
-    except HTTPError as error:
-        if error.code in (401, 402, 403):
-            message = "OpenRouter rejected the request. Check the API key, account balance, and model access."
-        elif error.code == 429:
-            message = "OpenRouter is rate-limiting requests. Try again later or enter the bill manually."
-        else:
-            message = "OpenRouter could not complete the request. Check the configured model or enter the bill manually."
-        raise ReceiptError(HTTPStatus.BAD_GATEWAY, message) from error
-    except (URLError, TimeoutError) as error:
-        raise ReceiptError(HTTPStatus.BAD_GATEWAY, "Could not reach OpenRouter. Try again or enter the bill manually.") from error
-    except (ValueError, TypeError, KeyError, IndexError) as error:
-        raise ReceiptError(HTTPStatus.BAD_GATEWAY, "The model returned an incomplete response. Try again or enter the details manually.") from error
+    context = openrouter_tls_context()
+    for attempt in (1, 2):
+        completion, headers, status = None, {}, None
+        failure = "empty_response"
+        try:
+            with urlopen(request, timeout=75, context=context) as response:
+                headers, status = response.headers, response.status
+                body = response.read()
+            if not body.strip():
+                raise ValueError
+            failure = "invalid_response_json"
+            completion = json.loads(body)
+            choice = completion_choice(completion)
+            failure = "invalid_response"
+            if not choice:
+                raise ValueError
+            finish_reason = choice.get("finish_reason")
+            failure = "truncated" if finish_reason == "length" else "interrupted"
+            if finish_reason != "stop":
+                raise ValueError
+            message = choice.get("message")
+            reply = message.get("content") if isinstance(message, dict) else None
+            failure = "empty_content"
+            if reply is None or isinstance(reply, str) and not reply.strip():
+                raise ValueError
+            failure = "invalid_content_json"
+            return json.loads(reply)
+        except HTTPError as error:
+            with error:
+                if is_receipt:
+                    # Read only enough to collect metadata from an upstream error envelope.
+                    try:
+                        completion = json.loads(error.read(64 * 1024))
+                    except (OSError, IncompleteRead, ValueError, RecursionError):
+                        pass
+                    log_receipt_failure(model, attempt, error.code, error.headers or {}, completion, "http_error")
+            if error.code in (401, 402, 403):
+                message = "OpenRouter rejected the request. Check the API key, account balance, and model access."
+            elif error.code == 429:
+                message = "OpenRouter is rate-limiting requests. Try again later or enter the bill manually."
+            else:
+                message = "OpenRouter could not complete the request. Check the configured model or enter the bill manually."
+            raise ReceiptError(HTTPStatus.BAD_GATEWAY, message) from error
+        except (URLError, TimeoutError, IncompleteRead) as error:
+            if is_receipt:
+                log_receipt_failure(model, attempt, status, headers, completion, "transport_error")
+            raise ReceiptError(HTTPStatus.BAD_GATEWAY, "Could not reach OpenRouter. Try again or enter the bill manually.") from error
+        except (ValueError, TypeError, RecursionError) as error:
+            if not is_receipt:
+                raise ReceiptError(HTTPStatus.BAD_GATEWAY, "The model returned an incomplete response. Try again or enter the details manually.") from error
+            log_receipt_failure(model, attempt, status, headers, completion, failure)
+            if failure == "truncated":
+                detail = "The receipt reader ran out of space before it could finish."
+            elif failure == "interrupted":
+                detail = "The receipt reader stopped before it could finish."
+            else:
+                if attempt == 1 and (take_retry is None or take_retry()):
+                    continue
+                detail = ("The receipt reader returned no receipt details." if failure.startswith("empty_")
+                          else "The receipt reader returned unreadable data.")
+            raise ReceiptError(HTTPStatus.BAD_GATEWAY,
+                               f"{detail} Try a clearer photo showing the items and totals, or enter the bill manually.") from error
 
 
-def extract_receipt(photo, media_type, api_key, model):
+def extract_receipt(photo, media_type, api_key, model, *, take_retry=None):
     encoded = base64.b64encode(photo).decode("ascii")
     content = [
         {"type": "text", "text": "Read this receipt."},
         {"type": "image_url", "image_url": {"url": f"data:{media_type};base64,{encoded}"}},
     ]
-    result = structured_completion(api_key, model, EXTRACTION_PROMPT, content, "receipt", RECEIPT_SCHEMA)
+    result = structured_completion(api_key, model, EXTRACTION_PROMPT, content, "receipt", RECEIPT_SCHEMA,
+                                   take_retry=take_retry)
     try:
         return normalize_receipt(result)
     except ValueError as error:
@@ -894,7 +996,8 @@ class PlataHandler(BaseHTTPRequestHandler):
                 return
             if image_type(body) != media_type:
                 raise ReceiptError(HTTPStatus.BAD_REQUEST, "The upload does not match the selected image format.")
-            receipt = extract_receipt(body, media_type, self.server.api_key, self.server.model)
+            receipt = extract_receipt(body, media_type, self.server.api_key, self.server.model,
+                                      take_retry=self.server.take_ai_call)
             self.send_json(HTTPStatus.OK, receipt)
         except ReceiptError as error:
             self.send_json(error.status, {"error": str(error)})
