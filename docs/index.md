@@ -48,7 +48,7 @@ In a separate team test on a real Inga’s Bar receipt, ChatGPT gave an initial 
 
 **Measured model cost was $0.00 across 10 synthetic runs.** All 10 reached approved drafts using `nvidia/nemotron-3.5-super-vl:free` through OpenRouter. The total includes 21 requests, including a question-plan retry. The app builds the initial drafts without a model call.
 
-**Estimated paid cost is $0.38 per month for 50 users at four bills each.** We applied Crusoe’s paid NVIDIA Nemotron rates to the observed usage, which comes to about $0.00190 per bill. The $0.38 estimate covers model usage for 200 bills. Render Free hosting adds $0.00 within its allowances. [Cost calculation and assumptions](https://github.com/gen-ai-lab-f26/Bill-Assistant/blob/main/INTENT.md#6-what-one-run-costs)
+**Estimated paid cost is $0.38 per month for 50 users at four bills each.** We applied Crusoe’s paid NVIDIA Nemotron rates to the observed usage, which comes to about **$0.002 per bill**. The monthly estimate uses the unrounded rate for all 200 bills. Render Free hosting adds $0.00 within its allowances. [Cost calculation and assumptions](https://github.com/gen-ai-lab-f26/Bill-Assistant/blob/main/INTENT.md#6-what-one-run-costs)
 
 ## Our call
 
@@ -67,4 +67,4 @@ In a separate team test on a real Inga’s Bar receipt, ChatGPT gave an initial 
 - **Jamie Stuart** built the interface and Ask Plata.
 - **Both** co-developed the concept.
 
-Plata uses OpenRouter for receipt reading, split questions, follow-ups, and Ask Plata. The default model is `openai/gpt-4.1-mini`. We used Claude Code during development.
+Plata uses OpenRouter for receipt reading, split questions, follow-ups, and Ask Plata. We tested with **NVIDIA Nemotron 3.5 Super VL (free)** (`nvidia/nemotron-3.5-super-vl:free`) and used Claude Code during development. [OpenRouter model listing](https://openrouter.ai/nvidia/nemotron-3.5-super-vl:free)
